@@ -1,7 +1,6 @@
-
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, tap } from 'rxjs';
+import { Observable, tap, BehaviorSubject } from 'rxjs';
 import { environment } from '../../environments/environment';
 
 @Injectable({
@@ -12,6 +11,9 @@ export class AuthService {
   private loginUrl = `${environment.apiUrl.replace(/\/+$/, '')}/login/`;
   private registerUrl = `${environment.apiUrl.replace(/\/+$/, '')}/registro/`;
 
+  // Estado reactivo de la sesión
+  public isLoggedIn$ = new BehaviorSubject<boolean>(this.isLoggedIn());
+
   constructor(private http: HttpClient) {}
 
   login(credentials: any): Observable<any> {
@@ -19,6 +21,7 @@ export class AuthService {
       tap(response => {
         if (response?.success) {
           localStorage.setItem('user', JSON.stringify(response));
+          this.isLoggedIn$.next(true); // Notifica el inicio de sesión
         }
       })
     );
@@ -30,6 +33,7 @@ export class AuthService {
 
   logout(): void {
     localStorage.removeItem('user');
+    this.isLoggedIn$.next(false); // Notifica el cierre de sesión
   }
 
   getUser(): any {

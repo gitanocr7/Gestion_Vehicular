@@ -1,17 +1,42 @@
-import { Component } from '@angular/core';
-import { RouterLink, RouterLinkActive } from '@angular/router';
+import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { Router, RouterLink, RouterLinkActive } from '@angular/router';
+import { AuthService } from '../../services/auth.service';
 
-/**
- * Barra superior + menú de navegación del sitio, reutilizable en todas las páginas
- * públicas (Inicio, Vehículos, Mantenciones, Mapa y Grifos, etc.). Se agregó para que
- * el usuario pueda moverse entre secciones con un clic, sin depender del botón
- * "atrás" del navegador.
- */
 @Component({
   selector: 'app-site-nav',
   standalone: true,
-  imports: [RouterLink, RouterLinkActive],
+  imports: [CommonModule, RouterLink, RouterLinkActive],
   templateUrl: './site-nav.component.html',
   styleUrls: ['./site-nav.component.scss']
 })
-export class SiteNavComponent {}
+export class SiteNavComponent implements OnInit {
+  isLogged = false;
+  usuario: any = null;
+  showDropdown = false;
+
+  constructor(
+    private authService: AuthService,
+    private router: Router,
+    private cdr: ChangeDetectorRef
+  ) {}
+
+  ngOnInit() {
+    this.authService.isLoggedIn$.subscribe(status => {
+      this.isLogged = status;
+      this.usuario = status ? this.authService.getUser() : null;
+      this.cdr.markForCheck(); // Fuerza la actualización en la vista sin Zone.js
+    });
+  }
+
+  toggleDropdown() {
+    this.showDropdown = !this.showDropdown;
+    this.cdr.markForCheck();
+  }
+
+  logout() {
+    this.showDropdown = false;
+    this.authService.logout();
+    this.router.navigate(['/login']);
+  }
+}
