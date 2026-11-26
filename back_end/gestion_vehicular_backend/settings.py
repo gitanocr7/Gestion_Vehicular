@@ -13,26 +13,56 @@ import os
 import dj_database_url
 from pathlib import Path
 
+from django.core.exceptions import ImproperlyConfigured
+
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 
-# Quick-start development settings - unsuitable for production
-# See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
+# --- Entorno -----------------------------------------------------------
+# Render define la variable RENDER. Si existe (o hay DATABASE_URL),
+# estamos en producción. En tu PC ninguna de las dos existe.
+ES_PRODUCCION = bool(
+    os.environ.get('RENDER') or os.environ.get('DATABASE_URL')
+)
 
-# SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-g(-f45wev3xhc$xt95dvialucviz53-!2-*2fv50u4lg@-2e!6'
 
-# SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+# --- Seguridad ---------------------------------------------------------
+# La clave secreta se lee desde una variable de entorno (nunca en el código).
+SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY')
 
-ALLOWED_HOSTS = ['gestion-vehicular-back.onrender.com', 'localhost', '127.0.0.1']
+if not SECRET_KEY:
+    if ES_PRODUCCION:
+        raise ImproperlyConfigured(
+            'Falta la variable de entorno DJANGO_SECRET_KEY en el servidor.'
+        )
+    # Solo para desarrollo local. No sirve en producción.
+    SECRET_KEY = 'clave-solo-para-desarrollo-local-no-usar-en-produccion'
+
+# DEBUG encendido solo en tu PC; apagado en producción.
+DEBUG = not ES_PRODUCCION
+
+ALLOWED_HOSTS = [
+    'gestion-vehicular-back.onrender.com',
+    'localhost',
+    '127.0.0.1',
+]
+
+CSRF_TRUSTED_ORIGINS = [
+    'https://gestion-vehicular-back.onrender.com',
+]
+
+if ES_PRODUCCION:
+    # Render termina el HTTPS en su proxy y avisa con esta cabecera.
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
 
 
 # Application definition
 
 INSTALLED_APPS = [
-    'jazzmin',  
+    'jazzmin',
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
@@ -101,7 +131,6 @@ else:
     }
 
 
-
 # Password validation
 # https://docs.djangoproject.com/en/6.1/ref/settings/#auth-password-validators
 
@@ -144,13 +173,26 @@ STATIC_ROOT = BASE_DIR / 'staticfiles'
 # Email
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
 
-MAILERS = {
-    'default': {
-        'BACKEND': 'django.core.mail.backends.console.EmailBackend',
-    },
-}
+EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
 
-CORS_ALLOW_ALL_ORIGINS = True
+
+# --- CORS --------------------------------------------------------------
+# Solo estos orígenes pueden llamar a la API desde un navegador.
+CORS_ALLOWED_ORIGINS = [
+    'https://gestion-vehicular.onrender.com',  # frontend en producción
+    'http://localhost:8100',                   # ionic serve
+    'http://127.0.0.1:8100',
+    'http://localhost:4200',                   # ng serve
+    'http://127.0.0.1:4200',
+]
+
+# Orígenes extra opcionales desde Render, separados por coma
+# (por ejemplo, si más adelante publicas la app móvil).
+CORS_ALLOWED_ORIGINS += [
+    origen.strip()
+    for origen in os.environ.get('CORS_EXTRA_ORIGINS', '').split(',')
+    if origen.strip()
+]
 
 
 # --- Jazzmin: interfaz visual mejorada para el panel de administración ---
@@ -212,4 +254,3 @@ REST_FRAMEWORK = {
         'vehiculos.authentication.UsuarioTokenAuthentication',
     ],
 }
-
