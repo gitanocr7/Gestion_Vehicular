@@ -1,4 +1,4 @@
-
+from django.contrib.auth.hashers import make_password
 from rest_framework import serializers
 from .models import (
     Rol,
@@ -23,12 +23,70 @@ class RolSerializer(serializers.ModelSerializer):
 
 
 class UsuarioSerializer(serializers.ModelSerializer):
+    """
+    Serializer para el CRUD interno de usuarios (/api/usuarios/).
+    Siempre guarda la contraseña con hash.
+    """
+
     class Meta:
         model = Usuario
         fields = '__all__'
         extra_kwargs = {
             'password': {'write_only': True}
         }
+
+    def create(self, validated_data):
+        password = validated_data.get('password')
+
+        if password:
+            validated_data['password'] = make_password(password)
+
+        return super().create(validated_data)
+
+    def update(self, instance, validated_data):
+        if 'password' in validated_data:
+            password = validated_data['password']
+
+            if password:
+                validated_data['password'] = make_password(password)
+            else:
+                # Si viene vacía, se conserva la contraseña actual.
+                validated_data.pop('password')
+
+        return super().update(instance, validated_data)
+
+
+class RegistroSerializer(serializers.ModelSerializer):
+    """
+    Serializer SOLO para el registro público.
+    No acepta 'rol' ni 'estado' desde el cliente:
+    el rol siempre es 'Usuario'.
+    """
+
+    password = serializers.CharField(
+        write_only=True,
+        min_length=6,
+        max_length=100
+    )
+
+    class Meta:
+        model = Usuario
+        fields = ['nombre', 'correo', 'rut', 'password', 'telefono']
+
+    def validate(self, datos):
+        rol = Rol.objects.filter(nombre_rol__iexact='Usuario').first()
+
+        if rol is None:
+            raise serializers.ValidationError(
+                'No existe el rol "Usuario" en la base de datos.'
+            )
+
+        datos['rol'] = rol
+        return datos
+
+    def create(self, validated_data):
+        validated_data['password'] = make_password(validated_data['password'])
+        return super().create(validated_data)
 
 
 class TipoVehiculoSerializer(serializers.ModelSerializer):
