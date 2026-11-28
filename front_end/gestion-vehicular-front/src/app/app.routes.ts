@@ -1,4 +1,3 @@
-
 import { Routes } from '@angular/router';
 import { authGuard } from './guards/auth-guard';
 import { adminGuard } from './guards/admin.guard';
@@ -31,7 +30,7 @@ export const routes: Routes = [
         .then(m => m.MantencionesPage),
     canActivate: [authGuard]
   },
-   {
+  {
     path: 'mantenciones/crear',
     loadComponent: () =>
       import('./pages/mantenciones/crear-mantencion.page')
@@ -55,7 +54,7 @@ export const routes: Routes = [
     path: 'personal',
     loadComponent: () =>
       import('./pages/personal/personal.page').then(m => m.PersonalPage),
-    canActivate: [authGuard]
+    canActivate: [adminGuard]
   },
   {
     path: 'register',
