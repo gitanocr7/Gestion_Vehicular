@@ -1,3 +1,4 @@
+
 """
 Django settings for gestion_vehicular_backend project.
 
@@ -11,9 +12,14 @@ https://docs.djangoproject.com/en/6.1/ref/settings/
 """
 
 from pathlib import Path
+import os
+from dotenv import load_dotenv
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
+
+# Cargar variables de entorno desde el archivo .env
+load_dotenv(BASE_DIR / ".env")
 
 
 # Quick-start development settings - unsuitable for production
@@ -31,7 +37,7 @@ ALLOWED_HOSTS = ['gestion-vehicular-back.onrender.com', 'localhost', '127.0.0.1'
 # Application definition
 
 INSTALLED_APPS = [
-    'jazzmin',  
+    'jazzmin',
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
@@ -140,6 +146,7 @@ CORS_ALLOW_ALL_ORIGINS = True
 
 # --- Jazzmin: interfaz visual mejorada para el panel de administración ---
 # https://django-jazzmin.readthedocs.io/
+
 JAZZMIN_SETTINGS = {
     "site_title": "Sistema APT",
     "site_header": "Gestión Vehicular",
@@ -198,3 +205,6 @@ REST_FRAMEWORK = {
     ],
 }
 
+
+
+GOOGLE_PLACES_API_KEY = os.getenv("GOOGLE_PLACES_API_KEY")

@@ -1,8 +1,9 @@
+
 from django.contrib import admin
 from .models import (
     Rol, Usuario, TipoVehiculo, Vehiculo, Proveedor, Material,
-    Personal, Mantencion, CostoMantencion, DetalleMantencion, MantencionPersonal,
-    PuntoInteres,
+    Personal, Mantencion, CostoMantencion, DetalleMantencion,
+    MantencionPersonal, PuntoInteres, Taller,
 )
 
 # Registramos todos los modelos para que aparezcan en el panel de administración
@@ -18,3 +19,4 @@ admin.site.register(CostoMantencion)
 admin.site.register(DetalleMantencion)
 admin.site.register(MantencionPersonal)
 admin.site.register(PuntoInteres)
+admin.site.register(Taller)
