@@ -1,6 +1,30 @@
+/* .page-title-bar vive en global.scss */
+
+.custom-content {
+  --background: var(--ion-background-color, #f4f5f8);
+}
+
+.main-container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 8px 0;
+}
+
+.admin-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 20px;
+
+  ion-button {
+    --border-radius: 12px;
+    font-weight: 600;
+    text-transform: none;
+  }
+}
+
 .info-banner {
   background: #e4e4e4;
-  border-left: 4px solid var(--ion-color-danger, #eb445a); 
+  border-left: 4px solid var(--ion-color-danger, #eb445a);
   border-radius: 8px;
   padding: 12px 16px;
   margin-bottom: 20px;
@@ -17,61 +41,220 @@
 
   .page-subtitle {
     color: var(--ion-color-dark-tint, #444);
-    margin: 0; 
+    margin: 0;
     font-size: 0.9rem;
     line-height: 1.4;
   }
 }
 
-.iframe-container {
-  width: 100%;
-  height: 620px;
-  border-radius: 12px;
-  overflow: hidden;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
-  margin-bottom: 20px;
-  background: #f4f4f4;
+.form-feedback {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 18px;
+  padding: 12px 16px;
+  border-radius: 10px;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  background: #e4e4e4;
+  color: var(--ion-color-dark-tint, #444);
 
-  iframe {
-    width: 100%;
-    height: 100%;
-    border: none;
+  ion-icon {
+    flex-shrink: 0;
+    font-size: 20px;
   }
 }
 
-.puntos-list {
+/* Filtros y buscador */
+.filters-container {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 8px;
+  margin-bottom: 24px;
+}
 
-  h3 {
-    margin: 0 0 8px 0;
-    font-size: 1.1rem;
-    font-weight: 600;
+.custom-searchbar {
+  --background: #e4e4e4;
+  --box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
+  --border-radius: 12px;
+  --padding-start: 0;
+  --padding-end: 0;
+}
+
+.custom-segment {
+  background: #e4e4e4;
+  border-radius: 12px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
+  padding: 4px;
+
+  ion-segment-button {
+    --indicator-color: var(--ion-color-danger, #eb445a);
+    --color-checked: #000000;
+    --border-radius: 8px;
+    font-weight: 500;
+    font-size: 0.85rem;
   }
 }
 
-.punto-item {
+/* Estados: cargando, error, vacío */
+.state-container {
   display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  background: var(--ion-color-light, #f8f9fa);
-  border-radius: 10px;
-  padding: 12px 16px;
-
-  h4 {
-    margin: 0 0 4px 0;
-    font-size: 1rem;
-    font-weight: 700;
-  }
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 48px 16px;
+  text-align: center;
+  background: #e4e4e4;
+  border-radius: 16px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.03);
+  margin-top: 16px;
 
   p {
-    margin: 0;
-    font-size: 0.85rem;
-    color: var(--ion-color-medium);
+    margin: 12px 0;
+    color: var(--ion-color-dark-tint, #444);
+    font-weight: 500;
   }
 
-  .descripcion {
-    font-style: italic;
+  .state-icon-wrapper {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 8px;
+
+    ion-icon {
+      font-size: 32px;
+    }
+
+    &.danger {
+      background: rgba(var(--ion-color-danger-rgb, 235, 68, 90), 0.1);
+
+      ion-icon {
+        color: var(--ion-color-danger, #eb445a);
+      }
+    }
+
+    &.medium {
+      background: rgba(var(--ion-color-medium-rgb, 146, 148, 156), 0.1);
+
+      ion-icon {
+        color: var(--ion-color-medium, #92949c);
+      }
+    }
+  }
+}
+
+/* Cuadrícula de tarjetas */
+.vehiculos-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 20px;
+}
+
+.vehiculo-card {
+  background: #ffffff;
+  border-radius: 16px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
+  border: 1px solid rgba(0, 0, 0, 0.05);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+
+  &:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+  }
+}
+
+.vehiculo-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+
+  .patente {
+    margin: 0;
+    font-size: 1.3rem;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    color: var(--ion-color-dark, #222428);
+    text-transform: uppercase;
+  }
+
+  .modelo-anio {
+    margin: 4px 0 0 0;
+    color: var(--ion-color-medium-shade, #666);
+    font-size: 0.88rem;
+    font-weight: 500;
+  }
+
+  .status-badge {
+    border-radius: 20px;
+    padding: 6px 12px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+    white-space: nowrap;
+  }
+}
+
+.vehiculo-card-body {
+  padding: 16px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+
+  .detail-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.9rem;
+    color: var(--ion-color-dark-tint, #444);
+
+    .icon-box {
+      width: 28px;
+      height: 28px;
+      flex-shrink: 0;
+      border-radius: 8px;
+      background: var(--ion-color-light, #f4f5f8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+
+      ion-icon {
+        font-size: 16px;
+        color: var(--ion-color-medium-shade, #666);
+      }
+    }
+
+    strong {
+      color: var(--ion-color-dark, #222);
+      font-weight: 600;
+    }
+  }
+}
+
+.vehiculo-card-actions {
+  display: flex;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(0, 0, 0, 0.06);
+}
+
+@media (max-width: 650px) {
+  .admin-actions {
+    justify-content: stretch;
+
+    ion-button {
+      width: 100%;
+      margin-inline: 0;
+    }
   }
 }

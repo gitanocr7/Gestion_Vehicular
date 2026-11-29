@@ -1,4 +1,10 @@
+import hmac
 
+from django.contrib.auth.hashers import (
+    check_password,
+    identify_hasher,
+    make_password,
+)
 from django.db.models import Q
 from django.core import signing
 
@@ -25,6 +31,7 @@ from .models import (
 from .serializers import (
     RolSerializer,
     UsuarioSerializer,
+    RegistroSerializer,
     TipoVehiculoSerializer,
     VehiculoSerializer,
     ProveedorSerializer,
@@ -37,29 +44,45 @@ from .serializers import (
     PuntoInteresSerializer,
 )
 
-from .permissions import EsAdminOReadonly
+from .permissions import (
+    EsAdminOReadonly,
+    SoloAdmin,
+    LecturaPublicaEscrituraAdmin,
+    es_admin,
+)
 from .authentication import UsuarioTokenAuthentication
+
+
+def _esta_hasheada(valor):
+    """Indica si el valor guardado ya es un hash de Django."""
+    try:
+        identify_hasher(valor)
+        return True
+    except ValueError:
+        return False
 
 
 class RolViewSet(viewsets.ModelViewSet):
     queryset = Rol.objects.all()
     serializer_class = RolSerializer
+    permission_classes = [EsAdminOReadonly]
 
 
 class UsuarioViewSet(viewsets.ModelViewSet):
     queryset = Usuario.objects.all()
     serializer_class = UsuarioSerializer
+    permission_classes = [SoloAdmin]
 
 
 class TipoVehiculoViewSet(viewsets.ModelViewSet):
     queryset = TipoVehiculo.objects.all()
     serializer_class = TipoVehiculoSerializer
-    permission_classes = [AllowAny]
+    permission_classes = [LecturaPublicaEscrituraAdmin]
 
 
 class VehiculoViewSet(viewsets.ModelViewSet):
     serializer_class = VehiculoSerializer
-    permission_classes = [AllowAny]
+    permission_classes = [LecturaPublicaEscrituraAdmin]
 
     def get_queryset(self):
         queryset = (
@@ -90,17 +113,19 @@ class VehiculoViewSet(viewsets.ModelViewSet):
 class ProveedorViewSet(viewsets.ModelViewSet):
     queryset = Proveedor.objects.all()
     serializer_class = ProveedorSerializer
-    permission_classes = [AllowAny]
+    permission_classes = [EsAdminOReadonly]
 
 
 class MaterialViewSet(viewsets.ModelViewSet):
     queryset = Material.objects.all()
     serializer_class = MaterialSerializer
+    permission_classes = [EsAdminOReadonly]
 
 
 class PersonalViewSet(viewsets.ModelViewSet):
     queryset = Personal.objects.all()
     serializer_class = PersonalSerializer
+    permission_classes = [EsAdminOReadonly]
 
 
 class MantencionViewSet(viewsets.ModelViewSet):
@@ -132,21 +157,24 @@ class MantencionViewSet(viewsets.ModelViewSet):
 class CostoMantencionViewSet(viewsets.ModelViewSet):
     queryset = CostoMantencion.objects.all()
     serializer_class = CostoMantencionSerializer
+    permission_classes = [EsAdminOReadonly]
 
 
 class DetalleMantencionViewSet(viewsets.ModelViewSet):
     queryset = DetalleMantencion.objects.all()
     serializer_class = DetalleMantencionSerializer
+    permission_classes = [EsAdminOReadonly]
 
 
 class MantencionPersonalViewSet(viewsets.ModelViewSet):
     queryset = MantencionPersonal.objects.all()
     serializer_class = MantencionPersonalSerializer
+    permission_classes = [EsAdminOReadonly]
 
 
 class PuntoInteresViewSet(viewsets.ModelViewSet):
     serializer_class = PuntoInteresSerializer
-    permission_classes = [AllowAny]
+    permission_classes = [LecturaPublicaEscrituraAdmin]
 
     def get_queryset(self):
         queryset = PuntoInteres.objects.all().order_by('nombre')
@@ -156,7 +184,13 @@ class PuntoInteresViewSet(viewsets.ModelViewSet):
         if tipo:
             queryset = queryset.filter(tipo=tipo)
 
-        if not self.request.query_params.get('all'):
+        # Los puntos no publicados solo los puede ver un administrador.
+        ver_todos = (
+            self.request.query_params.get('all')
+            and es_admin(self.request.user)
+        )
+
+        if not ver_todos:
             queryset = queryset.filter(publicado=True)
 
         return queryset
@@ -182,12 +216,14 @@ def login_view(request):
             status=status.HTTP_400_BAD_REQUEST
         )
 
+    password = str(password)
+
     try:
         usuario = Usuario.objects.select_related('rol').get(
             Q(correo=identificador) | Q(rut=identificador),
             estado=True
         )
-    except Usuario.DoesNotExist:
+    except (Usuario.DoesNotExist, Usuario.MultipleObjectsReturned):
         return Response(
             {
                 'success': False,
@@ -196,9 +232,24 @@ def login_view(request):
             status=status.HTTP_400_BAD_REQUEST
         )
 
-    # Conserva temporalmente la validación actual de tu proyecto.
-    # Se debe migrar a contraseñas con hash.
-    if usuario.password != password:
+    clave_guardada = usuario.password or ''
+
+    if _esta_hasheada(clave_guardada):
+        # Usuario con contraseña ya protegida con hash.
+        clave_correcta = check_password(password, clave_guardada)
+    else:
+        # Usuario antiguo con contraseña en texto plano.
+        # Si coincide, se convierte a hash automáticamente.
+        clave_correcta = bool(clave_guardada) and hmac.compare_digest(
+            clave_guardada.encode('utf-8'),
+            password.encode('utf-8')
+        )
+
+        if clave_correcta:
+            usuario.password = make_password(password)
+            usuario.save(update_fields=['password'])
+
+    if not clave_correcta:
         return Response(
             {
                 'success': False,
@@ -228,7 +279,7 @@ def login_view(request):
 @api_view(['POST'])
 @permission_classes([AllowAny])
 def registrar_usuario(request):
-    serializer = UsuarioSerializer(data=request.data)
+    serializer = RegistroSerializer(data=request.data)
 
     if serializer.is_valid():
         serializer.save()

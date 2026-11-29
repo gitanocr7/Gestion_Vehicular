@@ -10,10 +10,13 @@ https://docs.djangoproject.com/en/6.1/topics/settings/
 For the full list of settings and their values, see
 https://docs.djangoproject.com/en/6.1/ref/settings/
 """
-
+import os
+import dj_database_url
 from pathlib import Path
 import os
 from dotenv import load_dotenv
+
+from django.core.exceptions import ImproperlyConfigured
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -22,16 +25,43 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / ".env")
 
 
-# Quick-start development settings - unsuitable for production
-# See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
+# --- Entorno -----------------------------------------------------------
+# Render define la variable RENDER. Si existe (o hay DATABASE_URL),
+# estamos en producción. En tu PC ninguna de las dos existe.
+ES_PRODUCCION = bool(os.environ.get('RENDER'))
 
-# SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-g(-f45wev3xhc$xt95dvialucviz53-!2-*2fv50u4lg@-2e!6'
 
-# SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+# --- Seguridad ---------------------------------------------------------
+# La clave secreta se lee desde una variable de entorno (nunca en el código).
 
-ALLOWED_HOSTS = ['gestion-vehicular-back.onrender.com', 'localhost', '127.0.0.1']
+SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY')
+
+if not SECRET_KEY:
+    if ES_PRODUCCION:
+        raise ImproperlyConfigured(
+            'Falta la variable de entorno DJANGO_SECRET_KEY en el servidor.'
+        )
+    # Solo para desarrollo local. No sirve en producción.
+    SECRET_KEY = 'clave-solo-para-desarrollo-local-no-usar-en-produccion'
+
+# DEBUG encendido solo en tu PC; apagado en producción.
+DEBUG = not ES_PRODUCCION
+
+ALLOWED_HOSTS = [
+    'gestion-vehicular-back.onrender.com',
+    'localhost',
+    '127.0.0.1',
+]
+
+CSRF_TRUSTED_ORIGINS = [
+    'https://gestion-vehicular-back.onrender.com',
+]
+
+if ES_PRODUCCION:
+    # Render termina el HTTPS en su proxy y avisa con esta cabecera.
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
 
 
 # Application definition
@@ -85,12 +115,25 @@ WSGI_APPLICATION = 'gestion_vehicular_backend.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
 
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
+DATABASE_URL = os.environ.get('DATABASE_URL')
+
+if DATABASE_URL:
+    # Producción (Render): PostgreSQL con SSL
+    DATABASES = {
+        'default': dj_database_url.config(
+            default=DATABASE_URL,
+            conn_max_age=600,
+            ssl_require=True,
+        )
     }
-}
+else:
+    # Local: SQLite, sin SSL
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.sqlite3',
+            'NAME': BASE_DIR / 'db.sqlite3',
+        }
+    }
 
 
 # Password validation
@@ -135,17 +178,28 @@ STATIC_ROOT = BASE_DIR / 'staticfiles'
 # Email
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
 
-MAILERS = {
-    'default': {
-        'BACKEND': 'django.core.mail.backends.console.EmailBackend',
-    },
-}
-
-CORS_ALLOW_ALL_ORIGINS = True
+EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
 
 
-# --- Jazzmin: interfaz visual mejorada para el panel de administración ---
-# https://django-jazzmin.readthedocs.io/
+# --- CORS --------------------------------------------------------------
+# Solo estos orígenes pueden llamar a la API desde un navegador.
+CORS_ALLOWED_ORIGINS = [
+    'https://gestion-vehicular.onrender.com',  # frontend en producción
+    'http://localhost:8100',                   # ionic serve
+    'http://127.0.0.1:8100',
+    'http://localhost:4200',                   # ng serve
+    'http://127.0.0.1:4200',
+]
+
+
+CORS_ALLOWED_ORIGINS += [
+    origen.strip()
+    for origen in os.environ.get('CORS_EXTRA_ORIGINS', '').split(',')
+    if origen.strip()
+]
+
+
+
 
 JAZZMIN_SETTINGS = {
     "site_title": "Sistema APT",
@@ -205,6 +259,5 @@ REST_FRAMEWORK = {
     ],
 }
 
-
-
 GOOGLE_PLACES_API_KEY = os.getenv("GOOGLE_PLACES_API_KEY")
+ 

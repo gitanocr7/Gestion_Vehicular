@@ -1,6 +1,6 @@
-
 import { Routes } from '@angular/router';
 import { authGuard } from './guards/auth-guard';
+import { adminGuard } from './guards/admin.guard';
 
 export const routes: Routes = [
   {
@@ -35,7 +35,14 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./pages/mantenciones/crear-mantencion.page')
         .then(m => m.CrearMantencionPage),
-    canActivate: [authGuard]
+    canActivate: [adminGuard]
+  },
+  {
+    path: 'mantenciones/editar/:id',
+    loadComponent: () =>
+      import('./pages/mantenciones/crear-mantencion.page')
+        .then(m => m.CrearMantencionPage),
+    canActivate: [adminGuard]
   },
   {
     path: 'mapa-grifos',
@@ -47,7 +54,7 @@ export const routes: Routes = [
     path: 'personal',
     loadComponent: () =>
       import('./pages/personal/personal.page').then(m => m.PersonalPage),
-    canActivate: [authGuard]
+    canActivate: [adminGuard]
   },
   {
     path: 'register',

@@ -23,7 +23,9 @@ export interface PuntoInteres {
   providedIn: 'root'
 })
 export class PuntosInteresService {
-  private baseUrl = `${environment.apiUrl}puntos-interes/`;
+  // Se quita la barra final de apiUrl (si existe) y se agrega una sola,
+  // así funciona igual en desarrollo y en producción.
+  private baseUrl = `${environment.apiUrl.replace(/\/+$/, '')}/puntos-interes/`;
 
   constructor(private http: HttpClient) {}
 

@@ -6,7 +6,7 @@
   <div class="form-container">
     <ion-card>
       <ion-card-header>
-        <ion-card-title>Nueva mantención</ion-card-title>
+<ion-card-title>{{ modoEdicion ? 'Editar mantención' : 'Nueva mantención' }}</ion-card-title>
         <ion-card-subtitle>
           Completa los datos de la intervención del vehículo.
         </ion-card-subtitle>
@@ -154,9 +154,8 @@
               expand="block"
               [disabled]="guardando || formMantencion.invalid">
               <ion-icon name="save-outline" slot="start"></ion-icon>
-              {{ guardando ? 'Guardando...' : 'Guardar mantención' }}
-            </ion-button>
-
+{{ guardando ? 'Guardando...' : (modoEdicion ? 'Guardar cambios' : 'Guardar mantención') }} 
+           </ion-button>
             <ion-button
               type="button"
               expand="block"

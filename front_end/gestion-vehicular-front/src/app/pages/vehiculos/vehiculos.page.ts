@@ -1,4 +1,3 @@
-
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -96,16 +95,15 @@ export class VehiculosPage implements OnInit {
   ) {}
 
   get esAdmin(): boolean {
-    return this.authService.isLoggedIn() &&
-      this.authService.getRole() === 'admin';
+    if (!this.authService.isLoggedIn()) {
+      return false;
+    }
+
+    const rol = this.authService.getRole();
+    return rol === 'admin' || rol === 'administrador';
   }
 
   ngOnInit(): void {
-    console.log('Página de vehículos iniciada.');
-    console.log('Usuario autenticado:', this.authService.isLoggedIn());
-    console.log('Rol detectado:', this.authService.getRole());
-    console.log('¿Es administrador?:', this.esAdmin);
-
     this.cargarVehiculos();
 
     // Cargamos los tipos al iniciar la página.
@@ -142,8 +140,6 @@ export class VehiculosPage implements OnInit {
 
     this.vehiculosService.listar(filtros).subscribe({
       next: (data) => {
-        console.log('Vehículos recibidos:', data);
-
         this.vehiculos = data;
         this.cargando = false;
 
@@ -162,15 +158,8 @@ export class VehiculosPage implements OnInit {
   }
 
   cargarTiposVehiculo(): void {
-    console.log(
-      'Consultando tipos de vehículos en:',
-      'https://gestion-vehicular-back.onrender.com/api/tipos-vehiculo/'
-    );
-
     this.vehiculosService.listarTipos().subscribe({
       next: (data) => {
-        console.log('Tipos recibidos desde Django:', data);
-
         this.tiposVehiculo = data;
 
         if (!data || data.length === 0) {
@@ -332,4 +321,3 @@ export class VehiculosPage implements OnInit {
     return 'medium';
   }
 }
-  

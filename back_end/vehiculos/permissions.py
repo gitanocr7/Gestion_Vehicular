@@ -1,29 +1,52 @@
-
 from rest_framework import permissions
 
 from .models import Usuario
 
+ROLES_ADMIN = ('admin', 'administrador')
+
+
+def es_admin(usuario):
+    """True si el usuario autenticado tiene rol de administrador."""
+    if not isinstance(usuario, Usuario):
+        return False
+
+    try:
+        return usuario.rol.nombre_rol.strip().lower() in ROLES_ADMIN
+    except (AttributeError, TypeError):
+        return False
+
 
 class EsAdminOReadonly(permissions.BasePermission):
     """
-    Permite consultar mantenciones a usuarios autenticados.
-    Solo los administradores pueden crear, editar o eliminar.
+    Lectura: cualquier usuario autenticado.
+    Crear, editar y eliminar: solo administradores.
     """
 
     def has_permission(self, request, view):
-        usuario = request.user
-
-        # Solo acepta usuarios autenticados mediante el modelo propio.
-        if not isinstance(usuario, Usuario):
+        if not isinstance(request.user, Usuario):
             return False
 
-        # GET, HEAD y OPTIONS son operaciones de solo lectura.
         if request.method in permissions.SAFE_METHODS:
             return True
 
-        # Las modificaciones quedan reservadas al administrador.
-        try:
-            rol = usuario.rol.nombre_rol.strip().lower()
-            return rol in ('admin', 'administrador')
-        except (AttributeError, TypeError):
-            return False
+        return es_admin(request.user)
+
+
+class SoloAdmin(permissions.BasePermission):
+    """Solo administradores, para cualquier operación."""
+
+    def has_permission(self, request, view):
+        return es_admin(request.user)
+
+
+class LecturaPublicaEscrituraAdmin(permissions.BasePermission):
+    """
+    Lectura: cualquiera, incluso sin iniciar sesión.
+    Crear, editar y eliminar: solo administradores.
+    """
+
+    def has_permission(self, request, view):
+        if request.method in permissions.SAFE_METHODS:
+            return True
+
+        return es_admin(request.user)

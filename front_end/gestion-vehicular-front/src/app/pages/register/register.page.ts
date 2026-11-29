@@ -31,12 +31,12 @@ import { AuthService } from '../../services/auth.service';
   ]
 })
 export class RegisterPage {
+  // El rol NO se envía: el servidor siempre asigna el rol "Usuario".
   user = {
     nombre: '',
     correo: '',
     rut: '',
-    password: '',
-    rol: 3
+    password: ''
   };
 
   errors = {
@@ -112,16 +112,14 @@ export class RegisterPage {
       return;
     }
 
-    console.log('Enviando datos al backend:', this.user);
-
     this.authService.register(this.user).subscribe({
-      next: (response: any) => {
-        console.log('Usuario registrado con éxito:', response);
+      next: () => {
         this.router.navigate(['/login']);
       },
       error: (err: any) => {
-        console.error('Error al registrar usuario:', err);
-        
+        // Solo se registra el código de estado, nunca datos del usuario.
+        console.error('Error al registrar usuario. Código:', err?.status);
+
         let mensajes: string[] = [];
         // Apuntamos correctamente a la propiedad 'errores' devuelta por el backend
         const errorData = err.error?.errores || err.error;
@@ -145,4 +143,4 @@ export class RegisterPage {
       }
     });
   }
-} 
+}

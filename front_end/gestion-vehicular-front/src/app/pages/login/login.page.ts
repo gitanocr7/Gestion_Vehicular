@@ -56,15 +56,13 @@ export class LoginPage {
       password: this.credentials.password
     };
 
-    console.log('Intentando iniciar sesión con payload:', payload);
-
     this.authService.login(payload).subscribe({
-      next: (response: any) => {
-        console.log('Inicio de sesión exitoso:', response);
+      next: () => {
         this.router.navigate(['/index']);
       },
       error: (err: any) => {
-        console.error('Error detallado del backend al iniciar sesión:', err);
+        // Solo se registra el código de estado, nunca datos del usuario.
+        console.error('Error al iniciar sesión. Código:', err?.status);
         this.errorMessage = err.error?.mensaje || 'Credenciales inválidas. Verifique sus datos.';
         // La app corre en modo "zoneless" (sin zone.js): hay que pedir explícitamente
         // que se vuelva a renderizar la vista al recibir la respuesta de forma asíncrona.

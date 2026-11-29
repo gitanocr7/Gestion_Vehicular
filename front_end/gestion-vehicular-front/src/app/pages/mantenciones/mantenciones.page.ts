@@ -1,4 +1,3 @@
-
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -70,11 +69,14 @@ export class MantencionesPage implements OnInit {
   terminoBusqueda = '';
   filtroEstado = 'todas';
 
+  // Los valores deben coincidir con los estados reales del backend
+  // (Pendiente, En proceso, Completada, Cancelada), en minúsculas.
   readonly estados = [
     { value: 'todas', label: 'Todas' },
     { value: 'pendiente', label: 'Pendientes' },
     { value: 'en proceso', label: 'En proceso' },
-    { value: 'realizada', label: 'Realizadas' }
+    { value: 'completada', label: 'Realizadas' },
+    { value: 'cancelada', label: 'Canceladas' }
   ];
 
   constructor(
@@ -97,7 +99,7 @@ export class MantencionesPage implements OnInit {
   get mantencionesFiltradas(): any[] {
     let resultado = [...this.mantenciones];
 
-    const busqueda = this.terminoBusqueda.trim().toLowerCase();
+    const busqueda = this.normalizar(this.terminoBusqueda);
 
     if (busqueda) {
       resultado = resultado.filter((mantencion) => {
@@ -105,15 +107,14 @@ export class MantencionesPage implements OnInit {
           mantencion.vehiculo_patente,
           mantencion.vehiculo_marca,
           mantencion.vehiculo_modelo,
-          mantencion.descripcion,
+          mantencion.observaciones,
           mantencion.tipo_mantencion,
           mantencion.estado
         ]
           .filter(valor => valor !== null && valor !== undefined)
-          .join(' ')
-          .toLowerCase();
+          .join(' ');
 
-        return texto.includes(busqueda);
+        return this.normalizar(texto).includes(busqueda);
       });
     }
 
@@ -154,8 +155,6 @@ export class MantencionesPage implements OnInit {
         this.mantenciones = Array.isArray(data) ? data : [];
         this.cargando = false;
         this.cdr.detectChanges();
-
-        console.log('Mantenciones recibidas:', this.mantenciones);
       },
       error: (err: any) => {
         console.error('Error al cargar mantenciones:', err);
@@ -227,6 +226,10 @@ export class MantencionesPage implements OnInit {
       normalizado.includes('curso')
     ) {
       return 'primary';
+    }
+
+    if (normalizado.includes('cancelada')) {
+      return 'danger';
     }
 
     return 'medium';

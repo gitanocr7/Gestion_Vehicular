@@ -58,7 +58,12 @@ class Vehiculo(models.Model):
     estado_operativo = models.CharField(max_length=20, choices=ESTADO_OPERATIVO_CHOICES, default='Disponible')
     kilometraje = models.IntegerField()
     fecha_adquisicion = models.DateField()
-    imagen = models.TextField(blank=True, null=True) 
+    imagen = models.TextField(blank=True, null=True)
+
+    class Meta:
+        verbose_name = 'Vehículo'
+        verbose_name_plural = 'Vehículos'
+
     def __str__(self):
         return f"{self.patente} - {self.marca} {self.modelo}"
 
@@ -129,6 +134,11 @@ class Mantencion(models.Model):
     km_actual = models.IntegerField()
     observaciones = models.TextField(blank=True, null=True)
     costo_total = models.DecimalField(max_digits=10, decimal_places=2, default=0.00)
+
+    class Meta:
+        verbose_name = 'Mantención'
+        verbose_name_plural = 'Mantenciones'
+
     def __str__(self):
         return f"Mantención #{self.id} - Vehículo: {self.vehiculo.patente}"
 
@@ -172,6 +182,15 @@ class PuntoInteres(models.Model):
         ('otro', 'Otro punto de interés'),
     ]
 
+    # La migración 0004 creó esta tabla con AutoField (no BigAutoField).
+    # Se declara igual aquí para que el modelo coincida con la base de datos
+    # y no se genere una migración innecesaria.
+    id = models.AutoField(
+        auto_created=True,
+        primary_key=True,
+        serialize=False,
+        verbose_name='ID'
+    )
     nombre = models.CharField(max_length=100)
     tipo = models.CharField(max_length=20, choices=TIPO_CHOICES, default='grifo')
     latitud = models.DecimalField(max_digits=9, decimal_places=6)
@@ -194,7 +213,7 @@ class MantencionPersonal(models.Model):
     rol_en_mantencion = models.CharField(max_length=50)
 
     class Meta:
-        unique_together = ('mantencion', 'personal') # Evita duplicar al mismo bombero en la misma mantención
+        unique_together = ('mantencion', 'personal')  # Evita duplicar al mismo bombero en la misma mantención
         verbose_name = 'Personal asignado a mantención'
         verbose_name_plural = 'Personal asignado a mantenciones'
 

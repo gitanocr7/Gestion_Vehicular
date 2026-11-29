@@ -1,8 +1,8 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
-import { Router, RouterModule } from '@angular/router';
+import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 
 import {
   AlertController,
@@ -36,6 +36,18 @@ import {
 } from '../../services/vehiculos.service';
 import { environment } from '../../../environments/environment';
 
+type FormularioMantencion = {
+  vehiculo: number | string;
+  usuario_responsable: number | string;
+  tipo_mantencion: string;
+  fecha_programada: string;
+  fecha_realizada: string;
+  estado: string;
+  km_actual: number;
+  observaciones: string;
+  costo_total: number;
+};
+
 @Component({
   selector: 'app-crear-mantencion',
   standalone: true,
@@ -67,10 +79,14 @@ import { environment } from '../../../environments/environment';
     IonTextarea
   ]
 })
-export class CrearMantencionPage implements OnInit {
+export class CrearMantencionPage {
   guardando = false;
   cargandoVehiculos = false;
   cargandoUsuarios = false;
+
+  // true cuando la ruta es /mantenciones/editar/:id
+  modoEdicion = false;
+  private mantencionId: number | null = null;
 
   vehiculos: Vehiculo[] = [];
   usuarios: any[] = [];
@@ -78,28 +94,39 @@ export class CrearMantencionPage implements OnInit {
   private usuariosUrl =
     `${environment.apiUrl.replace(/\/+$/, '')}/usuarios/`;
 
-  formulario = {
-    vehiculo: '',
-    usuario_responsable: '',
-    tipo_mantencion: 'Preventiva',
-    fecha_programada: '',
-    fecha_realizada: '',
-    estado: 'Pendiente',
-    km_actual: 0,
-    observaciones: '',
-    costo_total: 0
-  };
+  formulario: FormularioMantencion = this.formularioVacio();
 
   constructor(
     private router: Router,
+    private route: ActivatedRoute,
     private authService: AuthService,
     private mantencionesService: MantencionesService,
     private vehiculosService: VehiculosService,
     private http: HttpClient,
-    private alertController: AlertController
+    private alertController: AlertController,
+    private cdr: ChangeDetectorRef
   ) {}
 
-  ngOnInit(): void {
+  private formularioVacio(): FormularioMantencion {
+    return {
+      vehiculo: '',
+      usuario_responsable: '',
+      tipo_mantencion: 'Preventiva',
+      fecha_programada: '',
+      fecha_realizada: '',
+      estado: 'Pendiente',
+      km_actual: 0,
+      observaciones: '',
+      costo_total: 0
+    };
+  }
+
+  /**
+   * Ionic guarda las páginas en memoria y reutiliza la misma instancia,
+   * por eso ngOnInit solo corre la primera vez. Este método corre cada
+   * vez que se entra a la página, y deja el formulario limpio.
+   */
+  ionViewWillEnter(): void {
     if (!this.authService.isLoggedIn()) {
       this.router.navigate(['/login']);
       return;
@@ -112,8 +139,53 @@ export class CrearMantencionPage implements OnInit {
       return;
     }
 
+    const idRuta = this.route.snapshot.paramMap.get('id');
+    const id = idRuta ? Number(idRuta) : NaN;
+
+    this.modoEdicion = Number.isInteger(id) && id > 0;
+    this.mantencionId = this.modoEdicion ? id : null;
+
+    this.guardando = false;
+    this.formulario = this.formularioVacio();
+
     this.cargarVehiculos();
     this.cargarUsuarios();
+
+    if (this.modoEdicion && this.mantencionId !== null) {
+      this.cargarMantencion(this.mantencionId);
+    }
+
+    this.cdr.markForCheck();
+  }
+
+  private cargarMantencion(id: number): void {
+    this.mantencionesService.obtener(id).subscribe({
+      next: (m) => {
+        this.formulario = {
+          vehiculo: m.vehiculo,
+          usuario_responsable: m.usuario_responsable,
+          tipo_mantencion: m.tipo_mantencion,
+          fecha_programada: m.fecha_programada,
+          fecha_realizada: m.fecha_realizada ?? '',
+          estado: m.estado,
+          km_actual: m.km_actual,
+          observaciones: m.observaciones ?? '',
+          costo_total: Number(m.costo_total) || 0
+        };
+
+        this.cdr.markForCheck();
+      },
+      error: async (error) => {
+        console.error('Error al cargar la mantención:', error);
+
+        await this.mostrarAlerta(
+          'Error',
+          'No se pudo cargar la mantención que quieres editar.'
+        );
+
+        this.router.navigate(['/mantenciones']);
+      }
+    });
   }
 
   cargarVehiculos(): void {
@@ -123,10 +195,12 @@ export class CrearMantencionPage implements OnInit {
       next: (datos) => {
         this.vehiculos = Array.isArray(datos) ? datos : [];
         this.cargandoVehiculos = false;
+        this.cdr.markForCheck();
       },
       error: (error) => {
         this.cargandoVehiculos = false;
         console.error('Error al cargar vehículos:', error);
+        this.cdr.markForCheck();
 
         this.mostrarAlerta(
           'Error',
@@ -146,10 +220,12 @@ export class CrearMantencionPage implements OnInit {
           : respuesta?.results ?? [];
 
         this.cargandoUsuarios = false;
+        this.cdr.markForCheck();
       },
       error: (error) => {
         this.cargandoUsuarios = false;
         console.error('Error al cargar usuarios:', error);
+        this.cdr.markForCheck();
 
         this.mostrarAlerta(
           'Error',
@@ -195,26 +271,37 @@ export class CrearMantencionPage implements OnInit {
       costo_total: costo
     };
 
-    this.mantencionesService.crear(datos).subscribe({
+    const editando = this.modoEdicion && this.mantencionId !== null;
+
+    const peticion = editando
+      ? this.mantencionesService.actualizar(this.mantencionId as number, datos)
+      : this.mantencionesService.crear(datos);
+
+    peticion.subscribe({
       next: async () => {
         this.guardando = false;
+        this.formulario = this.formularioVacio();
+        this.cdr.markForCheck();
 
         await this.mostrarAlerta(
-          'Mantención registrada',
-          'La mantención se guardó correctamente.'
+          editando ? 'Mantención actualizada' : 'Mantención registrada',
+          editando
+            ? 'Los cambios se guardaron correctamente.'
+            : 'La mantención se guardó correctamente.'
         );
 
         this.router.navigate(['/mantenciones']);
       },
       error: async (error) => {
         this.guardando = false;
+        this.cdr.markForCheck();
         console.error('Error al guardar mantención:', error);
 
         const mensaje =
           error?.error?.detail ||
           error?.error?.mensaje ||
           this.formatearErrores(error?.error) ||
-          'No se pudo registrar la mantención. Verifica los datos y tus permisos.';
+          'No se pudo guardar la mantención. Verifica los datos y tus permisos.';
 
         await this.mostrarAlerta('Error', mensaje);
       }

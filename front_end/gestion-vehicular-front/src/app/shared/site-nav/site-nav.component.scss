@@ -1,6 +1,3 @@
-/* Los colores (--primary, --secondary, --accent, etc.) ya están definidos
-   globalmente en global.scss, así que este componente los reutiliza tal cual
-   en vez de volver a declararlos. */
 :host {
   display: block;
   font-family: var(--font-base);
@@ -31,6 +28,24 @@
   top: 0;
   z-index: 1000;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.user-dropdown-container {
+  position: relative;
+}
+
+.dropdown-menu {
+  position: absolute;
+  left: 0; /* Cambiado de right: 0 a left: 0 */
+  top: 100%;
+  background: #ffffff;
+  color: #333;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  border-radius: 6px;
+  z-index: 1000;
+  min-width: 160px;
+  padding: 8px 0;
+  margin-top: 5px;
 }
 
 .brand {
@@ -91,9 +106,55 @@
   padding: 8px 18px;
   border-radius: 4px;
   font-weight: 600 !important;
-  transition: background 0.3s ease !important;
+  transition: --background 0.3s ease !important;
 
   &:hover {
     background-color: var(--primary-dark) !important;
+  }
+}
+
+/* Botón hamburguesa oculto por defecto en computador */
+.hamburger-btn {
+  display: none;
+  background: none;
+  border: none;
+  color: var(--text-light);
+  font-size: 1.6rem;
+  cursor: pointer;
+  padding: 5px;
+}
+
+/* --- REGLAS MÓVILES (No afectan la vista de computador) --- */
+@media (max-width: 992px) {
+  .hamburger-btn {
+    display: block; /* Muestra el botón de menú en celular */
+  }
+
+  .brand-text span {
+    display: none; /* Oculta la bajada corta en pantallas muy angostas para dar espacio */
+  }
+
+  .nav-links {
+    display: none; /* Oculta los links horizontales */
+    flex-direction: column;
+    width: 100%;
+    align-items: flex-start;
+    padding-top: 15px;
+    gap: 12px;
+
+    &.active {
+      display: flex; /* Se despliega al presionar el botón hamburguesa */
+    }
+
+    li {
+      width: 100%;
+    }
+
+    a {
+      display: block;
+      width: 100%;
+      padding: 10px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
   }
 }
