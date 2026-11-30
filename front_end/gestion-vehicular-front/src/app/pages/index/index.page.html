@@ -33,21 +33,21 @@
   <div class="status-card">
     <div class="status-icon icon-green"><i class="fa-solid fa-truck-medical"></i></div>
     <div class="status-info">
-      <h3>18 Unidades</h3>
+      <h3>{{ completados }} {{ completados === 1 ? 'Completado' : 'Completados' }}</h3>
       <p>Disponibles para Despacho</p>
     </div>
   </div>
   <div class="status-card">
     <div class="status-icon icon-yellow"><i class="fa-solid fa-screwdriver-wrench"></i></div>
     <div class="status-info">
-      <h3>3 Unidades</h3>
+      <h3>{{ enMantencion }} En Mantención</h3>
       <p>En Mantención Preventiva</p>
     </div>
   </div>
   <div class="status-card">
     <div class="status-icon icon-red"><i class="fa-solid fa-triangle-exclamation"></i></div>
     <div class="status-info">
-      <h3>1 Unidad</h3>
+      <h3>{{ fueraDeServicio }} Fuera de Servicio</h3>
       <p>Fuera de Servicio (Taller)</p>
     </div>
   </div>
