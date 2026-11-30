@@ -1,6 +1,13 @@
+
 import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { Router, RouterLink, RouterLinkActive, NavigationEnd } from '@angular/router';
+import {
+  Router,
+  RouterLink,
+  RouterLinkActive,
+  NavigationEnd
+} from '@angular/router';
+
 import { AuthService } from '../../services/auth.service';
 import { filter } from 'rxjs/operators';
 
@@ -16,7 +23,9 @@ export class SiteNavComponent implements OnInit {
   usuario: any = null;
   showDropdown = false;
   isMenuOpen = false;
-  isHomePage = false; // Variable para controlar la visibilidad de la top-bar
+  isHomePage = false;
+
+  esAdmin = false;
 
   constructor(
     private authService: AuthService,
@@ -25,28 +34,34 @@ export class SiteNavComponent implements OnInit {
   ) {}
 
   ngOnInit() {
-    // Comprueba la ruta inicial
     this.checkIfHome(this.router.url);
 
-    // Escucha cada cambio de ruta para actualizar la visibilidad
     this.router.events
-      .pipe(filter((event): event is NavigationEnd => event instanceof NavigationEnd))
+      .pipe(
+        filter(
+          (event): event is NavigationEnd =>
+            event instanceof NavigationEnd
+        )
+      )
       .subscribe((event: NavigationEnd) => {
         this.checkIfHome(event.urlAfterRedirects || event.url);
         this.cdr.markForCheck();
       });
 
-    // Subscripción a estado de auth
     this.authService.isLoggedIn$.subscribe(status => {
       this.isLogged = status;
       this.usuario = status ? this.authService.getUser() : null;
+
+      const rol = this.authService.getRole();
+      this.esAdmin = status &&
+        (rol === 'admin' || rol === 'administrador');
+
       this.cdr.markForCheck();
     });
   }
 
-  // Verifica si la ruta actual es '/' o '/index'
   private checkIfHome(url: string) {
-    const cleanUrl = url.split('?')[0]; // Elimina QueryParams si existen
+    const cleanUrl = url.split('?')[0];
     this.isHomePage = cleanUrl === '/' || cleanUrl === '/index';
   }
 

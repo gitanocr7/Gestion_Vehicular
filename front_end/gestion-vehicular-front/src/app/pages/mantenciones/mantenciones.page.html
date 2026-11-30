@@ -1,4 +1,3 @@
-
 <app-site-nav></app-site-nav>
 
 <div class="page-title-bar">
@@ -121,7 +120,7 @@
 
         <div class="vehiculo-card-body">
 
-          <!-- Estado operativo del vehículo -->
+          <!-- Estado operativo compartido con Flota (2 estados) -->
           <div class="detail-row">
             <div class="icon-box">
               <ion-icon name="car-outline"></ion-icon>
@@ -131,13 +130,8 @@
               <strong>Estado del vehículo:</strong>
 
               <ion-badge
-                [color]="
-                  m.vehiculo_estado_operativo === 'Disponible' ? 'success' :
-                  m.vehiculo_estado_operativo === 'Mantención' ? 'warning' :
-                  m.vehiculo_estado_operativo === 'Fuera de Servicio' ? 'danger' :
-                  'medium'
-                ">
-                {{ m.vehiculo_estado_operativo || 'Sin estado registrado' }}
+                [color]="m.vehiculo_estado_operativo === 'Mantención' ? 'warning' : 'success'">
+                {{ m.vehiculo_estado_operativo === 'Mantención' ? 'Mantención' : 'Completado' }}
               </ion-badge>
             </span>
           </div>

@@ -1,4 +1,3 @@
-
 import hmac
 import requests
 import hashlib
@@ -71,6 +70,34 @@ def _esta_hasheada(valor):
         return False
 
 
+@transaction.atomic
+def actualizar_estado_vehiculo(vehiculo_id):
+    vehiculo = (
+        Vehiculo.objects
+        .select_for_update()
+        .filter(id=vehiculo_id)
+        .first()
+    )
+
+    if not vehiculo:
+        return
+
+    tiene_mantencion_activa = Mantencion.objects.filter(
+        vehiculo_id=vehiculo_id,
+        estado__in=['Pendiente', 'En proceso']
+    ).exists()
+
+    nuevo_estado = (
+        'Mantención'
+        if tiene_mantencion_activa
+        else 'Completado'
+    )
+
+    if vehiculo.estado_operativo != nuevo_estado:
+        vehiculo.estado_operativo = nuevo_estado
+        vehiculo.save(update_fields=['estado_operativo'])
+
+
 class RolViewSet(viewsets.ModelViewSet):
     queryset = Rol.objects.all()
     serializer_class = RolSerializer
@@ -118,6 +145,16 @@ class VehiculoViewSet(viewsets.ModelViewSet):
 
         return queryset
 
+    @transaction.atomic
+    def perform_create(self, serializer):
+        vehiculo = serializer.save()
+        actualizar_estado_vehiculo(vehiculo.id)
+
+    @transaction.atomic
+    def perform_update(self, serializer):
+        vehiculo = serializer.save()
+        actualizar_estado_vehiculo(vehiculo.id)
+
 
 class ProveedorViewSet(viewsets.ModelViewSet):
     queryset = Proveedor.objects.all()
@@ -156,71 +193,32 @@ class MantencionViewSet(viewsets.ModelViewSet):
 
         return queryset
 
-    def actualizar_estado_vehiculo(self, vehiculo_id):
-        vehiculo = (
-            Vehiculo.objects
-            .select_for_update()
-            .filter(id=vehiculo_id)
-            .first()
-        )
-
-        if not vehiculo:
-            return
-
-        # Conservar siempre el estado Fuera de Servicio.
-        if vehiculo.estado_operativo == 'Fuera de Servicio':
-            return
-
-        tiene_mantencion_activa = Mantencion.objects.filter(
-            vehiculo_id=vehiculo_id,
-            estado__iexact='En proceso'
-        ).exists()
-
-        nuevo_estado = (
-            'Mantención'
-            if tiene_mantencion_activa
-            else 'Disponible'
-        )
-
-        if vehiculo.estado_operativo != nuevo_estado:
-            vehiculo.estado_operativo = nuevo_estado
-            vehiculo.save(update_fields=['estado_operativo'])
-
     @transaction.atomic
     def perform_create(self, serializer):
         mantencion = serializer.save()
 
-        if mantencion.estado.lower() == 'en proceso':
-            self.actualizar_estado_vehiculo(mantencion.vehiculo_id)
+        actualizar_estado_vehiculo(mantencion.vehiculo_id)
 
     @transaction.atomic
     def perform_update(self, serializer):
         mantencion_anterior = self.get_object()
         vehiculo_anterior_id = mantencion_anterior.vehiculo_id
-        estado_anterior = mantencion_anterior.estado
 
         mantencion = serializer.save()
-        estado_nuevo = mantencion.estado
+        vehiculo_nuevo_id = mantencion.vehiculo_id
 
-        if (
-            estado_anterior.lower() == 'en proceso'
-            or estado_nuevo.lower() == 'en proceso'
-            or vehiculo_anterior_id != mantencion.vehiculo_id
-        ):
-            self.actualizar_estado_vehiculo(vehiculo_anterior_id)
+        actualizar_estado_vehiculo(vehiculo_anterior_id)
 
-            if mantencion.vehiculo_id != vehiculo_anterior_id:
-                self.actualizar_estado_vehiculo(mantencion.vehiculo_id)
+        if vehiculo_nuevo_id != vehiculo_anterior_id:
+            actualizar_estado_vehiculo(vehiculo_nuevo_id)
 
     @transaction.atomic
     def perform_destroy(self, instance):
         vehiculo_id = instance.vehiculo_id
-        estaba_en_proceso = instance.estado.lower() == 'en proceso'
 
         instance.delete()
 
-        if estaba_en_proceso:
-            self.actualizar_estado_vehiculo(vehiculo_id)
+        actualizar_estado_vehiculo(vehiculo_id)
 
 
 class CostoMantencionViewSet(viewsets.ModelViewSet):

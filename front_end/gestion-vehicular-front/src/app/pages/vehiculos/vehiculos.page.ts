@@ -81,9 +81,8 @@ export class VehiculosPage implements OnInit {
 
   readonly estados = [
     { value: 'todos', label: 'Todos' },
-    { value: 'Disponible', label: 'Disponible' },
-    { value: 'Mantención', label: 'En mantención' },
-    { value: 'Fuera de Servicio', label: 'Fuera de servicio' }
+    { value: 'Completado', label: 'Completado' },
+    { value: 'Mantención', label: 'En mantención' }
   ];
 
   formulario: VehiculoCrear = this.formularioVacio();
@@ -105,8 +104,6 @@ export class VehiculosPage implements OnInit {
 
   ngOnInit(): void {
     this.cargarVehiculos();
-
-    // Cargamos los tipos al iniciar la página.
     this.cargarTiposVehiculo();
   }
 
@@ -116,7 +113,7 @@ export class VehiculosPage implements OnInit {
       marca: '',
       modelo: '',
       anio: new Date().getFullYear(),
-      estado_operativo: 'Disponible',
+      estado_operativo: 'Completado',
       kilometraje: 0,
       fecha_adquisicion: '',
       tipo_vehiculo: 0,
@@ -211,7 +208,6 @@ export class VehiculosPage implements OnInit {
     this.mensajeExito = '';
     this.mostrarFormulario = true;
 
-    // Reintenta cargar los tipos si aún no han llegado.
     if (this.tiposVehiculo.length === 0) {
       this.cargarTiposVehiculo();
     }
@@ -312,11 +308,10 @@ export class VehiculosPage implements OnInit {
   }
 
   colorEstado(estado: string): string {
-    const normalizado = (estado || '').toLowerCase();
+    const normalizado = (estado || '').trim().toLowerCase();
 
-    if (normalizado.includes('dispon')) return 'success';
-    if (normalizado.includes('mantenci')) return 'warning';
-    if (normalizado.includes('fuera')) return 'danger';
+    if (normalizado === 'completado') return 'success';
+    if (normalizado === 'mantención') return 'warning';
 
     return 'medium';
   }

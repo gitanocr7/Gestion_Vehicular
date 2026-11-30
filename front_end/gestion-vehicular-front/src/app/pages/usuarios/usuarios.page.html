@@ -1,0 +1,246 @@
+
+<ion-content [fullscreen]="true">
+  <div class="main-container">
+
+    <div class="page-title-bar">
+      <div>
+        <h1>Administración de Usuarios</h1>
+        <p>Gestiona los usuarios, sus roles y permisos del sistema.</p>
+      </div>
+
+      <ion-button color="primary" (click)="abrirCrear()">
+        <ion-icon name="person-add-outline" slot="start"></ion-icon>
+        Nuevo Usuario
+      </ion-button>
+    </div>
+
+    <div class="stats-container">
+      <div class="stat-card">
+        <span>Total de usuarios</span>
+        <strong>{{ usuarios.length }}</strong>
+      </div>
+
+      <div class="stat-card">
+        <span>Usuarios activos</span>
+        <strong>{{ totalActivos }}</strong>
+      </div>
+
+      <div class="stat-card">
+        <span>Usuarios inactivos</span>
+        <strong>{{ totalInactivos }}</strong>
+      </div>
+    </div>
+
+    <div class="filters-container">
+      <ion-searchbar
+        placeholder="Buscar por nombre, RUT o correo..."
+        [(ngModel)]="busqueda"
+        (ionInput)="filtrarUsuarios()"
+        debounce="300">
+      </ion-searchbar>
+    </div>
+
+    <div class="loading-container" *ngIf="cargando">
+      <ion-spinner name="crescent"></ion-spinner>
+      <p>Cargando usuarios...</p>
+    </div>
+
+    <div class="usuarios-container" *ngIf="!cargando">
+
+      <div class="empty-state" *ngIf="usuariosFiltrados.length === 0">
+        <ion-icon name="people-outline"></ion-icon>
+        <h3>No se encontraron usuarios</h3>
+        <p>Intenta cambiar la búsqueda o registra un nuevo usuario.</p>
+      </div>
+
+      <div class="usuario-card" *ngFor="let usuario of usuariosFiltrados">
+
+        <div class="usuario-info">
+          <div class="usuario-avatar">
+            <ion-icon name="person-outline"></ion-icon>
+          </div>
+
+          <div class="usuario-datos">
+            <h3>{{ usuario.nombre }}</h3>
+            <p>{{ usuario.correo }}</p>
+            <span>RUT: {{ usuario.rut }}</span>
+          </div>
+        </div>
+
+        <div class="usuario-detalles">
+          <div>
+            <span class="detalle-label">Rol</span>
+            <ion-badge color="primary">
+              {{ obtenerNombreRol(usuario.rol) }}
+            </ion-badge>
+          </div>
+
+          <div>
+            <span class="detalle-label">Estado</span>
+            <ion-badge [color]="usuario.estado ? 'success' : 'medium'">
+              {{ usuario.estado ? 'Activo' : 'Inactivo' }}
+            </ion-badge>
+          </div>
+
+          <div>
+            <span class="detalle-label">Teléfono</span>
+            <strong>{{ usuario.telefono || 'No registrado' }}</strong>
+          </div>
+        </div>
+
+        <div class="usuario-acciones">
+          <ion-button
+            fill="outline"
+            color="primary"
+            (click)="abrirEditar(usuario)">
+            <ion-icon name="create-outline" slot="start"></ion-icon>
+            Editar
+          </ion-button>
+
+          <ion-button
+            fill="outline"
+            color="danger"
+            (click)="confirmarEliminar(usuario)">
+            <ion-icon name="trash-outline" slot="start"></ion-icon>
+            Eliminar
+          </ion-button>
+        </div>
+
+      </div>
+    </div>
+
+    <div class="formulario-overlay" *ngIf="mostrarFormulario">
+      <div class="formulario-container">
+
+        <div class="formulario-header">
+          <div>
+            <h2>{{ modoEdicion ? 'Editar Usuario' : 'Registrar Usuario' }}</h2>
+            <p>Completa la información del usuario.</p>
+          </div>
+
+          <ion-button
+            fill="clear"
+            color="medium"
+            (click)="cerrarFormulario()">
+            <ion-icon name="close-outline"></ion-icon>
+          </ion-button>
+        </div>
+
+        <div class="formulario-body">
+
+          <div class="form-group">
+            <ion-label>Nombre completo *</ion-label>
+            <ion-input
+              [(ngModel)]="formulario.nombre"
+              placeholder="Ingresa el nombre"
+              fill="outline">
+            </ion-input>
+          </div>
+
+          <div class="form-group">
+            <ion-label>RUT *</ion-label>
+            <ion-input
+              [(ngModel)]="formulario.rut"
+              placeholder="Ej: 12345678-9"
+              fill="outline">
+            </ion-input>
+          </div>
+
+          <div class="form-group">
+            <ion-label>Correo electrónico *</ion-label>
+            <ion-input
+              type="email"
+              [(ngModel)]="formulario.correo"
+              placeholder="correo@ejemplo.cl"
+              fill="outline">
+            </ion-input>
+          </div>
+
+          <div class="form-group">
+            <ion-label>Teléfono</ion-label>
+            <ion-input
+              [(ngModel)]="formulario.telefono"
+              placeholder="+56 9 1234 5678"
+              fill="outline">
+            </ion-input>
+          </div>
+
+          <div class="form-group">
+            <ion-label>
+              Contraseña {{ modoEdicion ? '(opcional)' : '*' }}
+            </ion-label>
+            <ion-input
+              type="password"
+              [(ngModel)]="formulario.password"
+              [placeholder]="modoEdicion ? 'Dejar vacío para conservar' : 'Ingresa una contraseña'"
+              fill="outline">
+            </ion-input>
+          </div>
+
+          <div class="form-group">
+            <ion-label>Rol *</ion-label>
+            <ion-select
+              [(ngModel)]="formulario.rol"
+              placeholder="Selecciona un rol"
+              interface="popover"
+              fill="outline">
+              <ion-select-option
+                *ngFor="let rol of roles"
+                [value]="rol.id">
+                {{ rol.nombre_rol }}
+              </ion-select-option>
+            </ion-select>
+          </div>
+
+          <div class="estado-formulario">
+            <div>
+              <strong>Estado del usuario</strong>
+              <p>Permite activar o desactivar la cuenta.</p>
+            </div>
+
+            <ion-toggle [(ngModel)]="formulario.estado"></ion-toggle>
+          </div>
+
+        </div>
+
+        <div class="formulario-footer">
+          <ion-button
+            fill="outline"
+            color="medium"
+            (click)="cerrarFormulario()"
+            [disabled]="guardando">
+            Cancelar
+          </ion-button>
+
+          <ion-button
+            color="primary"
+            (click)="guardarUsuario()"
+            [disabled]="guardando">
+            <ion-spinner
+              *ngIf="guardando"
+              name="crescent"
+              slot="start">
+            </ion-spinner>
+
+            {{ modoEdicion ? 'Guardar cambios' : 'Crear usuario' }}
+          </ion-button>
+        </div>
+
+      </div>
+    </div>
+
+    <div
+      class="mensaje-alerta"
+      *ngIf="mostrarAlerta"
+      [class.mensaje-error]="tipoMensaje === 'danger'"
+      [class.mensaje-exito]="tipoMensaje === 'success'">
+
+      <span>{{ mensaje }}</span>
+
+      <button type="button" (click)="mostrarAlerta = false">
+        <ion-icon name="close-outline"></ion-icon>
+      </button>
+    </div>
+
+  </div>
+</ion-content>
