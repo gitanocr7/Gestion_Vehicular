@@ -1,4 +1,3 @@
-
 import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -25,6 +24,8 @@ import {
   UsuarioCrear
 } from '../../services/usuarios.service';
 
+import { SiteNavComponent } from '../../shared/site-nav/site-nav.component';
+
 @Component({
   selector: 'app-usuarios',
   standalone: true,
@@ -34,6 +35,7 @@ import {
     CommonModule,
     FormsModule,
     RouterModule,
+    SiteNavComponent,
     IonContent,
     IonButton,
     IonIcon,
