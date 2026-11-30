@@ -1,23 +1,25 @@
 :host {
   display: block;
-  font-family: var(--font-base);
+  font-family: var(--font-base, sans-serif);
 }
 
 /* --- BARRA SUPERIOR --- */
 .top-bar {
-  background-color: var(--primary-dark);
-  color: var(--text-light);
+  background-color: #8b1515;
+  color: #ffffff;
   padding: 8px 5%;
   display: flex;
   justify-content: center;
   align-items: center;
   font-size: 0.9rem;
   font-weight: 600;
+  position: relative;
+  z-index: 1001;
 }
 
 /* --- NAVBAR PRINCIPAL --- */
 .navbar {
-  background-color: var(--secondary);
+  background-color: #1e293b;
   padding: 15px 5%;
   display: flex;
   justify-content: space-between;
@@ -36,7 +38,7 @@
 
 .dropdown-menu {
   position: absolute;
-  left: 0; /* Cambiado de right: 0 a left: 0 */
+  left: 0;
   top: 100%;
   background: #ffffff;
   color: #333;
@@ -52,12 +54,12 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  color: var(--text-light);
+  color: #ffffff;
   text-decoration: none;
 
   i {
     font-size: 2rem;
-    color: var(--primary);
+    color: #c0392b;
   }
 }
 
@@ -68,7 +70,7 @@
     text-transform: uppercase;
     letter-spacing: 0.5px;
     margin: 0;
-    color: var(--text-light);
+    color: #ffffff;
   }
 
   span {
@@ -88,28 +90,28 @@
   padding: 0;
 
   a {
-    color: var(--text-light);
+    color: #ffffff;
     text-decoration: none;
     font-weight: 500;
     font-size: 0.95rem;
     transition: color 0.3s ease;
 
     &:hover, &.active {
-      color: var(--accent);
+      color: #f39c12;
     }
   }
 }
 
 .btn-login {
-  background-color: var(--primary);
-  color: white !important;
+  background-color: #c0392b;
+  color: #ffffff !important;
   padding: 8px 18px;
   border-radius: 4px;
   font-weight: 600 !important;
-  transition: --background 0.3s ease !important;
+  transition: background-color 0.3s ease !important;
 
   &:hover {
-    background-color: var(--primary-dark) !important;
+    background-color: #8b1515 !important;
   }
 }
 
@@ -118,7 +120,7 @@
   display: none;
   background: none;
   border: none;
-  color: var(--text-light);
+  color: #ffffff;
   font-size: 1.6rem;
   cursor: pointer;
   padding: 5px;
@@ -127,15 +129,15 @@
 /* --- REGLAS MÓVILES (No afectan la vista de computador) --- */
 @media (max-width: 992px) {
   .hamburger-btn {
-    display: block; /* Muestra el botón de menú en celular */
+    display: block;
   }
 
   .brand-text span {
-    display: none; /* Oculta la bajada corta en pantallas muy angostas para dar espacio */
+    display: none;
   }
 
   .nav-links {
-    display: none; /* Oculta los links horizontales */
+    display: none;
     flex-direction: column;
     width: 100%;
     align-items: flex-start;
@@ -143,7 +145,7 @@
     gap: 12px;
 
     &.active {
-      display: flex; /* Se despliega al presionar el botón hamburguesa */
+      display: flex;
     }
 
     li {
