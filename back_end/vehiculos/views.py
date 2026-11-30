@@ -284,7 +284,6 @@ def buscar_talleres_comuna(request):
         )
 
 
-
 def consultar_google_places(latitud, longitud, radio):
     import hashlib
 
@@ -395,7 +394,6 @@ def consultar_google_places(latitud, longitud, radio):
         )
 
 
-
 @api_view(['POST'])
 @permission_classes([AllowAny])
 def login_view(request):
@@ -403,6 +401,7 @@ def login_view(request):
         request.data.get('identificador')
         or request.data.get('correo')
         or request.data.get('rut')
+        or request.data.get('nombre')
     )
 
     password = request.data.get('password')
@@ -411,18 +410,24 @@ def login_view(request):
         return Response(
             {
                 'success': False,
-                'mensaje': 'Debe ingresar su identificador y contraseña.'
+                'mensaje': 'Debe ingresar su RUT, nombre o correo y contraseña.'
             },
             status=status.HTTP_400_BAD_REQUEST
         )
 
+    identificador = str(identificador).strip()
     password = str(password)
 
     try:
         usuario = Usuario.objects.select_related('rol').get(
-            Q(correo=identificador) | Q(rut=identificador),
+            (
+                Q(correo__iexact=identificador) |
+                Q(rut__iexact=identificador) |
+                Q(nombre__iexact=identificador)
+            ),
             estado=True
         )
+
     except (Usuario.DoesNotExist, Usuario.MultipleObjectsReturned):
         return Response(
             {
