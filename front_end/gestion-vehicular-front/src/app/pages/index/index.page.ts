@@ -20,7 +20,6 @@ import { VehiculosService, Vehiculo } from '../../services/vehiculos.service';
 export class IndexPage implements OnInit, OnDestroy {
   completados = 0;
   enMantencion = 0;
-  fueraDeServicio = 0;
 
   private pollingSub?: Subscription;
 
@@ -86,10 +85,6 @@ export class IndexPage implements OnInit, OnDestroy {
 
     this.enMantencion = vehiculos.filter((v) =>
       normalizar(v.estado_operativo).includes('mantenci')
-    ).length;
-
-    this.fueraDeServicio = vehiculos.filter((v) =>
-      normalizar(v.estado_operativo).includes('fuera')
     ).length;
 
     this.cdr.detectChanges();
