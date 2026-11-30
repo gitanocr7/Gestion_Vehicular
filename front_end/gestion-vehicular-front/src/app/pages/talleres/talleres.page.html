@@ -1,3 +1,4 @@
+
 <app-site-nav></app-site-nav>
 
 <div class="page-title-bar">
@@ -7,18 +8,34 @@
 <ion-content [fullscreen]="true" class="ion-padding custom-content">
   <div class="main-container">
 
-    <!-- Banner informativo -->
     <div class="info-banner">
       <ion-icon name="information-circle-outline" class="info-banner-icon"></ion-icon>
       <p class="page-subtitle">
-        Consulta los talleres mecánicos disponibles para la flota de emergencia.
+        Encuentra talleres mecánicos disponibles según la comuna seleccionada.
       </p>
     </div>
 
-    <!-- Buscador -->
+    <!-- Selector de comuna -->
     <div class="search-container">
+      <ion-select
+        label="Seleccionar comuna"
+        label-placement="stacked"
+        placeholder="Elige una comuna"
+        [(ngModel)]="comunaSeleccionada"
+        (ionChange)="cargarTalleres()"
+        interface="popover">
+        <ion-select-option
+          *ngFor="let comuna of comunas"
+          [value]="comuna">
+          {{ comuna }}
+        </ion-select-option>
+      </ion-select>
+    </div>
+
+    <!-- Buscador de talleres -->
+    <div class="search-container" *ngIf="talleres.length > 0">
       <ion-searchbar
-        placeholder="Buscar por nombre, dirección o descripción..."
+        placeholder="Buscar por nombre, dirección o teléfono..."
         [value]="terminoBusqueda"
         (ionInput)="onBuscar($event)"
         debounce="300"
@@ -29,7 +46,7 @@
     <!-- Cargando -->
     <div class="state-container" *ngIf="cargando">
       <ion-spinner name="crescent" color="danger"></ion-spinner>
-      <p>Cargando talleres...</p>
+      <p>Buscando talleres en {{ comunaSeleccionada }}...</p>
     </div>
 
     <!-- Error -->
@@ -37,52 +54,87 @@
       <div class="state-icon-wrapper danger">
         <ion-icon name="alert-circle-outline"></ion-icon>
       </div>
+
       <p class="state-message">{{ errorMessage }}</p>
-      <ion-button color="danger" fill="outline" (click)="cargarTalleres()" shape="round">
+
+      <ion-button
+        color="danger"
+        fill="outline"
+        (click)="cargarTalleres()"
+        shape="round">
         Reintentar
       </ion-button>
     </div>
 
-    <!-- Aún no hay talleres registrados -->
-    <div class="state-container" *ngIf="!cargando && !errorMessage && talleres.length === 0">
+    <!-- Sin resultados -->
+    <div
+      class="state-container"
+      *ngIf="!cargando && !errorMessage && comunaSeleccionada && talleres.length === 0">
+
       <div class="state-icon-wrapper medium">
         <ion-icon name="construct-outline"></ion-icon>
       </div>
-      <p class="state-message">Aún no hay talleres registrados.</p>
+
+      <p class="state-message">
+        No se encontraron talleres para esta comuna.
+      </p>
     </div>
 
-    <!-- La búsqueda no encontró nada -->
+    <!-- Búsqueda sin coincidencias -->
     <div
       class="state-container"
       *ngIf="!cargando && !errorMessage && talleres.length > 0 && talleresFiltrados.length === 0">
+
       <div class="state-icon-wrapper medium">
         <ion-icon name="search-outline"></ion-icon>
       </div>
-      <p class="state-message">No se encontraron talleres con ese criterio de búsqueda.</p>
+
+      <p class="state-message">
+        No se encontraron talleres con ese criterio de búsqueda.
+      </p>
+
       <ion-button fill="clear" color="danger" (click)="limpiarFiltro()">
         Limpiar búsqueda
       </ion-button>
     </div>
 
-    <!-- Grid de talleres -->
-    <div class="talleres-grid" *ngIf="!cargando && !errorMessage && talleresFiltrados.length > 0">
+    <!-- Resultados -->
+    <div
+      class="talleres-grid"
+      *ngIf="!cargando && !errorMessage && talleresFiltrados.length > 0">
+
       <div class="taller-card" *ngFor="let t of talleresFiltrados">
 
         <div class="taller-card-header">
           <div class="taller-info-principal">
             <h3 class="nombre-taller">{{ t.nombre }}</h3>
-            <p class="especialidad" *ngIf="t.descripcion">{{ t.descripcion }}</p>
           </div>
         </div>
 
         <div class="taller-card-body">
+
           <div class="detail-row">
-            <div class="icon-box"><ion-icon name="location-outline"></ion-icon></div>
+            <div class="icon-box">
+              <ion-icon name="location-outline"></ion-icon>
+            </div>
+
             <span>
               <strong>Dirección:</strong>
               {{ t.direccion || 'No informada' }}
             </span>
           </div>
+
+          <div class="detail-row" *ngIf="t.telefono">
+            <div class="icon-box">
+              <ion-icon name="call-outline"></ion-icon>
+            </div>
+
+            <span>
+              <strong>Teléfono:</strong>
+              {{ t.telefono }}
+            </span>
+          </div>
+
         </div>
 
         <a
@@ -90,6 +142,7 @@
           [href]="urlMapa(t)"
           target="_blank"
           rel="noopener noreferrer">
+
           <span>Ver en Google Maps</span>
           <ion-icon name="arrow-forward-outline"></ion-icon>
         </a>

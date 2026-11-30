@@ -1,5 +1,8 @@
-import hmac
 
+import hmac
+import requests
+
+from django.conf import settings
 from django.contrib.auth.hashers import (
     check_password,
     identify_hasher,
@@ -26,6 +29,7 @@ from .models import (
     DetalleMantencion,
     MantencionPersonal,
     PuntoInteres,
+    Taller,
 )
 
 from .serializers import (
@@ -50,11 +54,14 @@ from .permissions import (
     LecturaPublicaEscrituraAdmin,
     es_admin,
 )
+
 from .authentication import UsuarioTokenAuthentication
 
 
+GOOGLE_PLACES_URL = "https://places.googleapis.com/v1/places:searchNearby"
+
+
 def _esta_hasheada(valor):
-    """Indica si el valor guardado ya es un hash de Django."""
     try:
         identify_hasher(valor)
         return True
@@ -129,12 +136,6 @@ class PersonalViewSet(viewsets.ModelViewSet):
 
 
 class MantencionViewSet(viewsets.ModelViewSet):
-    """
-    Solo usuarios autenticados pueden consultar mantenciones.
-    Solo administradores pueden crear, editar y eliminar.
-    Permite filtrar mediante ?vehiculo=<id>.
-    """
-
     serializer_class = MantencionSerializer
     permission_classes = [EsAdminOReadonly]
 
@@ -184,7 +185,6 @@ class PuntoInteresViewSet(viewsets.ModelViewSet):
         if tipo:
             queryset = queryset.filter(tipo=tipo)
 
-        # Los puntos no publicados solo los puede ver un administrador.
         ver_todos = (
             self.request.query_params.get('all')
             and es_admin(self.request.user)
@@ -194,6 +194,206 @@ class PuntoInteresViewSet(viewsets.ModelViewSet):
             queryset = queryset.filter(publicado=True)
 
         return queryset
+
+
+@api_view(['GET'])
+@permission_classes([AllowAny])
+def buscar_talleres_ubicacion(request):
+    latitud = request.query_params.get('latitud')
+    longitud = request.query_params.get('longitud')
+    radio = request.query_params.get('radio', 5000)
+
+    if not latitud or not longitud:
+        return Response(
+            {'mensaje': 'Debe proporcionar latitud y longitud.'},
+            status=status.HTTP_400_BAD_REQUEST
+        )
+
+    try:
+        latitud = float(latitud)
+        longitud = float(longitud)
+        radio = int(radio)
+
+        if not -90 <= latitud <= 90:
+            raise ValueError()
+
+        if not -180 <= longitud <= 180:
+            raise ValueError()
+
+        if not 1 <= radio <= 50000:
+            raise ValueError()
+
+    except (ValueError, TypeError):
+        return Response(
+            {'mensaje': 'Las coordenadas o el radio no son válidos.'},
+            status=status.HTTP_400_BAD_REQUEST
+        )
+
+    return consultar_google_places(latitud, longitud, radio)
+
+
+@api_view(['GET'])
+@permission_classes([AllowAny])
+def buscar_talleres_comuna(request):
+    comuna = request.query_params.get('comuna', '').strip()
+
+    if not comuna:
+        return Response(
+            {'mensaje': 'Debe proporcionar una comuna.'},
+            status=status.HTTP_400_BAD_REQUEST
+        )
+
+    try:
+        geocode_url = 'https://maps.googleapis.com/maps/api/geocode/json'
+
+        geocode_response = requests.get(
+            geocode_url,
+            params={
+                'address': f'{comuna}, Chile',
+                'key': settings.GOOGLE_PLACES_API_KEY
+            },
+            timeout=15
+        )
+
+        geocode_response.raise_for_status()
+        geocode_data = geocode_response.json()
+
+        if geocode_data.get('status') != 'OK':
+            return Response(
+                {'mensaje': 'No se pudo encontrar la comuna.'},
+                status=status.HTTP_404_NOT_FOUND
+            )
+
+        ubicacion = geocode_data['results'][0]['geometry']['location']
+
+        return consultar_google_places(
+            ubicacion['lat'],
+            ubicacion['lng'],
+            5000
+        )
+
+    except requests.RequestException as error:
+        print("ERROR GOOGLE GEOCODING:", str(error))
+
+        return Response(
+            {
+                'mensaje': 'Error al consultar Google Geocoding.',
+                'detalle': str(error)
+            },
+            status=status.HTTP_502_BAD_GATEWAY
+        )
+
+
+
+def consultar_google_places(latitud, longitud, radio):
+    import hashlib
+
+    api_key = getattr(settings, 'GOOGLE_PLACES_API_KEY', None)
+
+    print("\n========== DEBUG GOOGLE PLACES ==========")
+    print("Archivo:", __file__)
+    print("Clave configurada:", bool(api_key))
+    print("Longitud:", len(api_key) if api_key else 0)
+    print(
+        "Huella:",
+        hashlib.sha256(api_key.encode()).hexdigest()
+        if api_key else "SIN CLAVE"
+    )
+    print("=========================================\n")
+
+    if not api_key:
+        return Response(
+            {'mensaje': 'La API Key de Google Places no está configurada.'},
+            status=status.HTTP_500_INTERNAL_SERVER_ERROR
+        )
+
+    headers = {
+        'Content-Type': 'application/json',
+        'X-Goog-Api-Key': api_key,
+        'X-Goog-FieldMask': (
+            'places.id,'
+            'places.displayName,'
+            'places.formattedAddress,'
+            'places.location,'
+            'places.nationalPhoneNumber,'
+            'places.types'
+        )
+    }
+
+    body = {
+        'includedTypes': ['car_repair'],
+        'maxResultCount': 20,
+        'locationRestriction': {
+            'circle': {
+                'center': {
+                    'latitude': latitud,
+                    'longitude': longitud
+                },
+                'radius': radio
+            }
+        }
+    }
+
+    try:
+        response = requests.post(
+            GOOGLE_PLACES_URL,
+            headers=headers,
+            json=body,
+            timeout=20
+        )
+
+        print("GOOGLE HTTP:", response.status_code)
+
+        response.raise_for_status()
+        data = response.json()
+
+        talleres = []
+
+        for lugar in data.get('places', []):
+            ubicacion = lugar.get('location', {})
+
+            talleres.append({
+                'place_id': lugar.get('id'),
+                'nombre': lugar.get('displayName', {}).get('text', ''),
+                'direccion': lugar.get('formattedAddress', ''),
+                'telefono': lugar.get('nationalPhoneNumber'),
+                'latitud': ubicacion.get('latitude'),
+                'longitud': ubicacion.get('longitude'),
+                'origen': 'google'
+            })
+
+        return Response(
+            {
+                'success': True,
+                'total': len(talleres),
+                'talleres': talleres
+            },
+            status=status.HTTP_200_OK
+        )
+
+    except requests.HTTPError as error:
+        print("ERROR HTTP GOOGLE PLACES:", str(error))
+        print("RESPUESTA GOOGLE:", response.text)
+
+        return Response(
+            {
+                'mensaje': 'Google Places rechazó la solicitud.',
+                'detalle': response.text
+            },
+            status=status.HTTP_502_BAD_GATEWAY
+        )
+
+    except requests.RequestException as error:
+        print("ERROR DE CONEXIÓN GOOGLE PLACES:", str(error))
+
+        return Response(
+            {
+                'mensaje': 'No fue posible conectar con Google Places.',
+                'detalle': str(error)
+            },
+            status=status.HTTP_502_BAD_GATEWAY
+        )
+
 
 
 @api_view(['POST'])
@@ -235,11 +435,8 @@ def login_view(request):
     clave_guardada = usuario.password or ''
 
     if _esta_hasheada(clave_guardada):
-        # Usuario con contraseña ya protegida con hash.
         clave_correcta = check_password(password, clave_guardada)
     else:
-        # Usuario antiguo con contraseña en texto plano.
-        # Si coincide, se convierte a hash automáticamente.
         clave_correcta = bool(clave_guardada) and hmac.compare_digest(
             clave_guardada.encode('utf-8'),
             password.encode('utf-8')

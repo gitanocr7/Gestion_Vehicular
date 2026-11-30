@@ -1,4 +1,5 @@
-import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
+
+import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
@@ -7,14 +8,16 @@ import {
   IonIcon,
   IonSearchbar,
   IonSpinner,
-  IonButton
+  IonButton,
+  IonSelect,
+  IonSelectOption
 } from '@ionic/angular';
 
 import { SiteNavComponent } from '../../shared/site-nav/site-nav.component';
 import {
-  PuntosInteresService,
-  PuntoInteres
-} from '../../services/puntos-interes.service';
+  TalleresService,
+  Taller
+} from '../../services/talleres.service';
 
 @Component({
   selector: 'app-talleres',
@@ -29,44 +32,60 @@ import {
     IonIcon,
     IonSearchbar,
     IonSpinner,
-    IonButton
+    IonButton,
+    IonSelect,
+    IonSelectOption
   ]
 })
-export class TalleresPage implements OnInit {
+export class TalleresPage {
 
-  talleres: PuntoInteres[] = [];
+  talleres: Taller[] = [];
   cargando = false;
   errorMessage = '';
   terminoBusqueda = '';
+  comunaSeleccionada = '';
+
+  comunas: string[] = [
+    'Talcahuano',
+    'Concepción',
+    'Hualpén',
+    'Chiguayante',
+    'San Pedro de la Paz',
+    'Penco',
+    'Tomé',
+    'Coronel',
+    'Lota'
+  ];
 
   constructor(
-    private puntosInteresService: PuntosInteresService,
-    private cdr: ChangeDetectorRef
+    private talleresService: TalleresService
   ) {}
 
-  ngOnInit(): void {
-    this.cargarTalleres();
-  }
-
   cargarTalleres(): void {
+    if (!this.comunaSeleccionada) {
+      this.talleres = [];
+      this.errorMessage = 'Selecciona una comuna para buscar talleres.';
+      return;
+    }
+
     this.cargando = true;
     this.errorMessage = '';
+    this.talleres = [];
 
-    // Los talleres son puntos de interés de tipo "taller" (lectura pública).
-    this.puntosInteresService.listar('taller').subscribe({
-      next: (data) => {
-        this.talleres = Array.isArray(data) ? data : [];
-        this.cargando = false;
-        this.cdr.detectChanges();
-      },
-      error: (err) => {
-        console.error('Error al cargar talleres. Código:', err?.status);
-        this.cargando = false;
-        this.errorMessage =
-          'No se pudieron cargar los talleres. Comprueba la conexión con el servidor.';
-        this.cdr.detectChanges();
-      }
-    });
+    this.talleresService.buscarPorComuna(this.comunaSeleccionada)
+      .subscribe({
+        next: (respuesta) => {
+          this.talleres = respuesta.talleres ?? [];
+          this.cargando = false;
+        },
+        error: (err) => {
+          console.error('Error al buscar talleres:', err);
+          this.cargando = false;
+          this.errorMessage =
+            err?.error?.mensaje ||
+            'No se pudieron cargar los talleres. Inténtalo nuevamente.';
+        }
+      });
   }
 
   private normalizar(valor: string | null | undefined): string {
@@ -78,7 +97,7 @@ export class TalleresPage implements OnInit {
       .replace(/[\u0300-\u036f]/g, '');
   }
 
-  get talleresFiltrados(): PuntoInteres[] {
+  get talleresFiltrados(): Taller[] {
     const busqueda = this.normalizar(this.terminoBusqueda);
 
     if (!busqueda) {
@@ -86,14 +105,18 @@ export class TalleresPage implements OnInit {
     }
 
     return this.talleres.filter((taller) =>
-      [taller.nombre, taller.direccion, taller.descripcion]
+      [
+        taller.nombre,
+        taller.direccion,
+        taller.telefono
+      ]
         .map((campo) => this.normalizar(campo))
         .some((texto) => texto.includes(busqueda))
     );
   }
 
-  urlMapa(taller: PuntoInteres): string {
-    return `https://www.google.com/maps?q=${taller.latitud},${taller.longitud}`;
+  urlMapa(taller: Taller): string {
+    return `https://www.google.com/maps/search/?api=1&query=${taller.latitud},${taller.longitud}`;
   }
 
   onBuscar(event: any): void {

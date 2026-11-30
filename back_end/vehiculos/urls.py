@@ -1,14 +1,28 @@
+
 from django.urls import path, include
 from rest_framework.routers import DefaultRouter
+
 from .views import (
-    RolViewSet, UsuarioViewSet, TipoVehiculoViewSet, VehiculoViewSet,
-    ProveedorViewSet, MaterialViewSet, PersonalViewSet, MantencionViewSet,
-    CostoMantencionViewSet, DetalleMantencionViewSet, MantencionPersonalViewSet,
+    RolViewSet,
+    UsuarioViewSet,
+    TipoVehiculoViewSet,
+    VehiculoViewSet,
+    ProveedorViewSet,
+    MaterialViewSet,
+    PersonalViewSet,
+    MantencionViewSet,
+    CostoMantencionViewSet,
+    DetalleMantencionViewSet,
+    MantencionPersonalViewSet,
     PuntoInteresViewSet,
-    login_view, registrar_usuario
+    buscar_talleres_ubicacion,
+    buscar_talleres_comuna,
+    login_view,
+    registrar_usuario,
 )
 
 router = DefaultRouter()
+
 router.register(r'roles', RolViewSet)
 router.register(r'usuarios', UsuarioViewSet)
 router.register(r'tipos-vehiculo', TipoVehiculoViewSet)
@@ -26,4 +40,15 @@ urlpatterns = [
     path('', include(router.urls)),
     path('login/', login_view, name='login'),
     path('registro/', registrar_usuario, name='registro'),
+
+    path(
+        'talleres/buscar/ubicacion/',
+        buscar_talleres_ubicacion,
+        name='buscar-talleres-ubicacion'
+    ),
+    path(
+        'talleres/buscar/comuna/',
+        buscar_talleres_comuna,
+        name='buscar-talleres-comuna'
+    ),
 ]
