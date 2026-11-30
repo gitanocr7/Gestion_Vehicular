@@ -11,19 +11,16 @@
 <ion-content [fullscreen]="true" class="ion-padding custom-content">
   <div class="main-container">
 
-    <!-- Acciones del administrador -->
     <div class="admin-actions" *ngIf="isAdmin">
       <ion-button
         color="primary"
         shape="round"
         (click)="irACrear()">
-
         <ion-icon name="add-circle-outline" slot="start"></ion-icon>
         Registrar mantención
       </ion-button>
     </div>
 
-    <!-- Información de la página -->
     <div class="info-banner">
       <ion-icon
         name="information-circle-outline"
@@ -36,7 +33,6 @@
       </p>
     </div>
 
-    <!-- Aviso para usuarios sin permisos de administrador -->
     <div class="form-feedback" *ngIf="!isAdmin">
       <ion-icon name="eye-outline"></ion-icon>
       <span>
@@ -44,7 +40,6 @@
       </span>
     </div>
 
-    <!-- Buscador y filtros -->
     <div class="filters-container">
 
       <ion-searchbar
@@ -64,21 +59,18 @@
         <ion-segment-button
           *ngFor="let estado of estados"
           [value]="estado.value">
-
           <ion-label>{{ estado.label }}</ion-label>
-
         </ion-segment-button>
+
       </ion-segment>
 
     </div>
 
-    <!-- Cargando -->
     <div class="state-container" *ngIf="cargando">
       <ion-spinner name="crescent" color="primary"></ion-spinner>
       <p>Cargando mantenciones...</p>
     </div>
 
-    <!-- Error -->
     <div
       class="state-container"
       *ngIf="!cargando && errorMessage">
@@ -98,7 +90,6 @@
       </ion-button>
     </div>
 
-    <!-- Listado de mantenciones -->
     <div
       class="vehiculos-grid"
       *ngIf="!cargando && !errorMessage && mantencionesFiltradas.length > 0">
@@ -107,7 +98,6 @@
         class="vehiculo-card"
         *ngFor="let m of mantencionesFiltradas">
 
-        <!-- Encabezado de la tarjeta -->
         <div class="vehiculo-card-header">
 
           <div class="vehiculo-info-principal">
@@ -129,8 +119,28 @@
 
         </div>
 
-        <!-- Detalles -->
         <div class="vehiculo-card-body">
+
+          <!-- Estado operativo del vehículo -->
+          <div class="detail-row">
+            <div class="icon-box">
+              <ion-icon name="car-outline"></ion-icon>
+            </div>
+
+            <span>
+              <strong>Estado del vehículo:</strong>
+
+              <ion-badge
+                [color]="
+                  m.vehiculo_estado_operativo === 'Disponible' ? 'success' :
+                  m.vehiculo_estado_operativo === 'Mantención' ? 'warning' :
+                  m.vehiculo_estado_operativo === 'Fuera de Servicio' ? 'danger' :
+                  'medium'
+                ">
+                {{ m.vehiculo_estado_operativo || 'Sin estado registrado' }}
+              </ion-badge>
+            </span>
+          </div>
 
           <div class="detail-row">
             <div class="icon-box">
@@ -211,7 +221,6 @@
 
         </div>
 
-        <!-- Acciones del administrador -->
         <div
           *ngIf="isAdmin"
           class="vehiculo-card-actions">
@@ -221,7 +230,6 @@
             color="primary"
             fill="outline"
             (click)="irAEditar(m.id)">
-
             <ion-icon name="create-outline" slot="start"></ion-icon>
             Editar
           </ion-button>
@@ -231,7 +239,6 @@
             color="danger"
             fill="outline"
             (click)="confirmarEliminacion(m.id)">
-
             <ion-icon name="trash-outline" slot="start"></ion-icon>
             Eliminar
           </ion-button>
@@ -241,7 +248,6 @@
       </div>
     </div>
 
-    <!-- Sin resultados -->
     <div
       class="state-container"
       *ngIf="!cargando && !errorMessage && mantencionesFiltradas.length === 0">
@@ -261,7 +267,6 @@
         fill="clear"
         color="primary"
         (click)="limpiarFiltros()">
-
         Limpiar filtros
       </ion-button>
 

@@ -140,6 +140,11 @@ class MantencionSerializer(serializers.ModelSerializer):
         read_only=True
     )
 
+    vehiculo_estado_operativo = serializers.CharField(
+        source='vehiculo.estado_operativo',
+        read_only=True
+    )
+
     usuario_responsable_nombre = serializers.CharField(
         source='usuario_responsable.nombre',
         read_only=True
