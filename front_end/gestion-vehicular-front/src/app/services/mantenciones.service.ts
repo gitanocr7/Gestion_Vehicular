@@ -19,6 +19,7 @@ export interface Mantencion {
   km_actual: number;
   observaciones?: string | null;
   costo_total: string | number;
+  vehiculo_imagen?: string | null;
 }
 
 @Injectable({

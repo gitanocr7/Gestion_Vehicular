@@ -10,6 +10,7 @@
 <ion-content [fullscreen]="true" class="ion-padding custom-content">
   <div class="main-container">
 
+    <!-- Acciones del administrador -->
     <div class="admin-actions" *ngIf="esAdmin">
       <ion-button
         color="primary"
@@ -20,11 +21,13 @@
       </ion-button>
     </div>
 
+    <!-- Mensaje de éxito -->
     <div class="form-feedback success" *ngIf="mensajeExito">
       <ion-icon name="checkmark-circle-outline"></ion-icon>
       <span>{{ mensajeExito }}</span>
     </div>
 
+    <!-- Formulario de registro -->
     <ion-card
       class="vehicle-form-card"
       *ngIf="mostrarFormulario && esAdmin">
@@ -41,6 +44,7 @@
 
           <div class="form-grid">
 
+            <!-- Patente -->
             <ion-item>
               <ion-label position="stacked">
                 Patente *
@@ -55,34 +59,77 @@
               </ion-input>
             </ion-item>
 
+            <!-- Tipo de vehículo -->
+            <ion-item>
+              <ion-label position="stacked">
+                Tipo de vehículo *
+              </ion-label>
+
+              <ion-select
+                name="tipo_vehiculo"
+                [(ngModel)]="formulario.tipo_vehiculo"
+                (ionChange)="onTipoVehiculoChange($event.detail.value)"
+                placeholder="Seleccionar tipo"
+                interface="alert"
+                required>
+
+                <ion-select-option
+                  *ngFor="let tipo of tiposVehiculo"
+                  [value]="tipo.id">
+                  {{ tipo.nombre_tipo }}
+                </ion-select-option>
+
+              </ion-select>
+            </ion-item>
+
+            <!-- Marca -->
             <ion-item>
               <ion-label position="stacked">
                 Marca *
               </ion-label>
 
-              <ion-input
+              <ion-select
                 name="marca"
                 [(ngModel)]="formulario.marca"
-                placeholder="Ej. Toyota"
-                maxlength="50"
+                (ionChange)="onMarcaChange($event.detail.value)"
+                [disabled]="marcasDisponibles.length === 0"
+                [placeholder]="marcasDisponibles.length ? 'Seleccionar marca' : 'Primero seleccione un tipo'"
+                interface="alert"
                 required>
-              </ion-input>
+
+                <ion-select-option
+                  *ngFor="let marca of marcasDisponibles"
+                  [value]="marca">
+                  {{ marca }}
+                </ion-select-option>
+
+              </ion-select>
             </ion-item>
 
+            <!-- Modelo -->
             <ion-item>
               <ion-label position="stacked">
                 Modelo *
               </ion-label>
 
-              <ion-input
+              <ion-select
                 name="modelo"
                 [(ngModel)]="formulario.modelo"
-                placeholder="Ej. Hilux"
-                maxlength="50"
+                [disabled]="modelosDisponibles.length === 0"
+                [placeholder]="modelosDisponibles.length ? 'Seleccionar modelo' : 'Primero seleccione una marca'"
+                interface="alert"
                 required>
-              </ion-input>
+
+                <ion-select-option
+                  *ngFor="let modelo of modelosDisponibles"
+                  [value]="modelo">
+                  {{ modelo }}
+                </ion-select-option>
+
+              </ion-select>
             </ion-item>
 
+            <!-- Año -->
             <ion-item>
               <ion-label position="stacked">
                 Año *
@@ -98,27 +145,7 @@
               </ion-input>
             </ion-item>
 
-            <ion-item>
-              <ion-label position="stacked">
-                Tipo de vehículo *
-              </ion-label>
-
-              <ion-select
-                name="tipo_vehiculo"
-                [(ngModel)]="formulario.tipo_vehiculo"
-                placeholder="Seleccionar tipo"
-                interface="popover"
-                required>
-
-                <ion-select-option
-                  *ngFor="let tipo of tiposVehiculo"
-                  [value]="tipo.id">
-                  {{ tipo.nombre_tipo }}
-                </ion-select-option>
-
-              </ion-select>
-            </ion-item>
-
+            <!-- Kilometraje -->
             <ion-item>
               <ion-label position="stacked">
                 Kilometraje *
@@ -133,6 +160,7 @@
               </ion-input>
             </ion-item>
 
+            <!-- Fecha de adquisición -->
             <ion-item>
               <ion-label position="stacked">
                 Fecha de adquisición *
@@ -146,7 +174,7 @@
               </ion-input>
             </ion-item>
 
-            <!-- Estados operativos unificados (2 estados) -->
+            <!-- Estado operativo -->
             <ion-item>
               <ion-label position="stacked">
                 Estado operativo *
@@ -158,36 +186,53 @@
                 interface="popover"
                 required>
 
-                <ion-select-option value="Completado">
-                  Completado
+                <ion-select-option value="Disponible">
+                  Disponible
                 </ion-select-option>
 
                 <ion-select-option value="Mantención">
-                  Mantención
+                  En mantención
+                </ion-select-option>
+
+                <ion-select-option value="Fuera de Servicio">
+                  Fuera de servicio
                 </ion-select-option>
 
               </ion-select>
             </ion-item>
 
-            <ion-item class="form-full-width">
-              <ion-label position="stacked">
-                URL de imagen (opcional)
-              </ion-label>
+            <!-- Imagen opcional con vista previa -->
+            <div class="form-full-width imagen-input-row">
+              <ion-item>
+                <ion-label position="stacked">
+                  URL de imagen (opcional)
+                </ion-label>
 
-              <ion-input
-                name="imagen"
-                [(ngModel)]="formulario.imagen"
-                placeholder="https://ejemplo.cl/vehiculo.jpg">
-              </ion-input>
-            </ion-item>
+                <ion-input
+                  name="imagen"
+                  [(ngModel)]="formulario.imagen"
+                  placeholder="https://ejemplo.cl/vehiculo.jpg">
+                </ion-input>
+              </ion-item>
+
+              <div class="imagen-preview" *ngIf="formulario.imagen">
+                <img
+                  [src]="formulario.imagen"
+                  alt="Vista previa"
+                  (error)="$any($event.target).style.display = 'none'"
+                  (load)="$any($event.target).style.display = 'block'" />
+              </div>
+            </div>
 
           </div>
 
+          <!-- Errores -->
           <div class="form-error" *ngIf="errorFormulario">
             <ion-icon name="alert-circle-outline"></ion-icon>
             <span>{{ errorFormulario }}</span>
           </div>
 
+          <!-- Botones -->
           <div class="form-buttons">
 
             <ion-button
@@ -235,6 +280,7 @@
       </ion-card-content>
     </ion-card>
 
+    <!-- Información de la página -->
     <div class="info-banner">
       <ion-icon
         name="information-circle-outline"
@@ -247,6 +293,7 @@
       </p>
     </div>
 
+    <!-- Filtros -->
     <div class="filters-container">
 
       <ion-searchbar
@@ -274,11 +321,13 @@
 
     </div>
 
+    <!-- Cargando -->
     <div class="state-container" *ngIf="cargando">
       <ion-spinner name="crescent" color="danger"></ion-spinner>
       <p>Cargando flota de vehículos...</p>
     </div>
 
+    <!-- Error de carga -->
     <div
       class="state-container"
       *ngIf="!cargando && errorMessage">
@@ -298,6 +347,7 @@
       </ion-button>
     </div>
 
+    <!-- Sin resultados -->
     <div
       class="state-container"
       *ngIf="!cargando && !errorMessage && vehiculos.length === 0">
@@ -318,6 +368,7 @@
       </ion-button>
     </div>
 
+    <!-- Listado de vehículos -->
     <div
       class="vehiculos-grid"
       *ngIf="!cargando && !errorMessage && vehiculos.length > 0">
@@ -326,6 +377,7 @@
         class="vehiculo-card"
         *ngFor="let v of vehiculos">
 
+        <!-- Encabezado -->
         <div class="vehiculo-card-header">
 
           <div class="vehiculo-info-principal">
@@ -339,50 +391,62 @@
           </div>
 
           <ion-badge
-            [color]="v.estado_operativo === 'Mantención' ? 'warning' : 'success'"
+            [color]="colorEstado(v.estado_operativo)"
             class="status-badge">
-            {{ v.estado_operativo === 'Mantención' ? 'Mantención' : 'Completado' }}
+            {{ v.estado_operativo }}
           </ion-badge>
 
         </div>
 
+        <!-- Detalles + imagen pequeña al costado -->
         <div class="vehiculo-card-body">
 
-          <div class="detail-row">
-            <div class="icon-box">
-              <ion-icon name="pricetag-outline"></ion-icon>
+          <div class="vehiculo-details">
+            <div class="detail-row">
+              <div class="icon-box">
+                <ion-icon name="pricetag-outline"></ion-icon>
+              </div>
+
+              <span>
+                <strong>Tipo:</strong>
+                {{ v.tipo_vehiculo_nombre || 'No especificado' }}
+              </span>
             </div>
 
-            <span>
-              <strong>Tipo:</strong>
-              {{ v.tipo_vehiculo_nombre || 'No especificado' }}
-            </span>
+            <div class="detail-row">
+              <div class="icon-box">
+                <ion-icon name="speedometer-outline"></ion-icon>
+              </div>
+
+              <span>
+                <strong>Kilometraje:</strong>
+                {{ v.kilometraje | number }} km
+              </span>
+            </div>
+
+            <div class="detail-row">
+              <div class="icon-box">
+                <ion-icon name="calendar-outline"></ion-icon>
+              </div>
+
+              <span>
+                <strong>Adquisición:</strong>
+                {{ v.fecha_adquisicion }}
+              </span>
+            </div>
           </div>
 
-          <div class="detail-row">
-            <div class="icon-box">
-              <ion-icon name="speedometer-outline"></ion-icon>
-            </div>
-
-            <span>
-              <strong>Kilometraje:</strong>
-              {{ v.kilometraje | number }} km
-            </span>
-          </div>
-
-          <div class="detail-row">
-            <div class="icon-box">
-              <ion-icon name="calendar-outline"></ion-icon>
-            </div>
-
-            <span>
-              <strong>Adquisición:</strong>
-              {{ v.fecha_adquisicion }}
-            </span>
+          <div class="vehiculo-thumb" *ngIf="v.imagen">
+            <img
+              [src]="v.imagen"
+              [alt]="v.marca + ' ' + v.modelo"
+              loading="lazy"
+              (error)="$any($event.target).parentElement.style.display = 'none'" />
           </div>
 
         </div>
 
+        <!-- Historial de mantenciones -->
         <a
           class="vehiculo-card-link"
           [routerLink]="['/mantenciones']"

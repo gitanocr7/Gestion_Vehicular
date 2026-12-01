@@ -1,4 +1,3 @@
-
 from django.db import models
 
 
@@ -46,9 +45,11 @@ class TipoVehiculo(models.Model):
 
 class Vehiculo(models.Model):
     ESTADO_OPERATIVO_CHOICES = [
-        ('Completado', 'Completado'),
-        ('Mantención', 'En mantención'),
-        ('Fuera de Servicio', 'Fuera de servicio'),
+        ('Operativo', 'Operativo'),
+        ('Disponible', 'Disponible'),
+        ('Mantención', 'Mantención'),
+        ('En Mantención', 'En Mantención'),
+        ('Fuera de Servicio', 'Fuera de Servicio'),
     ]
 
     tipo_vehiculo = models.ForeignKey(
@@ -64,7 +65,7 @@ class Vehiculo(models.Model):
     estado_operativo = models.CharField(
         max_length=20,
         choices=ESTADO_OPERATIVO_CHOICES,
-        default='Completado'
+        default='Operativo'
     )
 
     kilometraje = models.IntegerField()

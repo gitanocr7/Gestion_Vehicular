@@ -34,6 +34,11 @@ import {
 import { AuthService } from '../../services/auth.service';
 import { SiteNavComponent } from '../../shared/site-nav/site-nav.component';
 
+import {
+  CATALOGO_VEHICULOS,
+  resolverClaveTipoVehiculo
+} from './catalogo-vehiculos';
+
 @Component({
   selector: 'app-vehiculos',
   templateUrl: './vehiculos.page.html',
@@ -67,6 +72,10 @@ import { SiteNavComponent } from '../../shared/site-nav/site-nav.component';
 export class VehiculosPage implements OnInit {
   vehiculos: Vehiculo[] = [];
   tiposVehiculo: TipoVehiculo[] = [];
+
+  marcasDisponibles: string[] = [];
+  modelosDisponibles: string[] = [];
+  claveCatalogoActual: string | null = null;
 
   cargando = false;
   guardando = false;
@@ -121,6 +130,47 @@ export class VehiculosPage implements OnInit {
     };
   }
 
+  private limpiarSelectoresCatalogo(): void {
+    this.marcasDisponibles = [];
+    this.modelosDisponibles = [];
+    this.claveCatalogoActual = null;
+  }
+
+  onTipoVehiculoChange(tipoId: number | string): void {
+    this.formulario.marca = '';
+    this.formulario.modelo = '';
+    this.limpiarSelectoresCatalogo();
+
+    const tipoSeleccionado = this.tiposVehiculo.find(
+      (t) => Number(t.id) === Number(tipoId)
+    );
+
+    if (!tipoSeleccionado) {
+      this.cdr.detectChanges();
+      return;
+    }
+
+    const clave = resolverClaveTipoVehiculo(tipoSeleccionado.nombre_tipo);
+    if (clave && CATALOGO_VEHICULOS[clave]) {
+      this.claveCatalogoActual = clave;
+      this.marcasDisponibles = Object.keys(CATALOGO_VEHICULOS[clave]);
+    }
+
+    this.cdr.detectChanges();
+  }
+
+  onMarcaChange(marcaSeleccionada: string): void {
+    this.formulario.modelo = '';
+    this.modelosDisponibles = [];
+
+    if (this.claveCatalogoActual && marcaSeleccionada) {
+      this.modelosDisponibles =
+        CATALOGO_VEHICULOS[this.claveCatalogoActual][marcaSeleccionada] || [];
+    }
+
+    this.cdr.detectChanges();
+  }
+
   cargarVehiculos(): void {
     this.cargando = true;
     this.errorMessage = '';
@@ -154,12 +204,20 @@ export class VehiculosPage implements OnInit {
     });
   }
 
-  cargarTiposVehiculo(): void {
+cargarTiposVehiculo(): void {
     this.vehiculosService.listarTipos().subscribe({
       next: (data) => {
-        this.tiposVehiculo = data;
+        this.tiposVehiculo = (data || [])
+          .filter((t) => {
+            const nombre = t.nombre_tipo
+              .toLowerCase()
+              .normalize('NFD')
+              .replace(/[\u0300-\u036f]/g, '');
+            return !nombre.includes('policia');
+          })
+          .sort((a, b) => a.nombre_tipo.localeCompare(b.nombre_tipo, 'es'));
 
-        if (!data || data.length === 0) {
+        if (this.tiposVehiculo.length === 0) {
           this.errorFormulario =
             'La API respondió, pero no hay tipos de vehículos registrados.';
         } else {
@@ -206,6 +264,8 @@ export class VehiculosPage implements OnInit {
 
     this.errorFormulario = '';
     this.mensajeExito = '';
+    this.formulario = this.formularioVacio();
+    this.limpiarSelectoresCatalogo();
     this.mostrarFormulario = true;
 
     if (this.tiposVehiculo.length === 0) {
@@ -217,6 +277,7 @@ export class VehiculosPage implements OnInit {
     this.mostrarFormulario = false;
     this.errorFormulario = '';
     this.formulario = this.formularioVacio();
+    this.limpiarSelectoresCatalogo();
   }
 
   registrarVehiculo(): void {
@@ -274,6 +335,7 @@ export class VehiculosPage implements OnInit {
 
         this.mostrarFormulario = false;
         this.formulario = this.formularioVacio();
+        this.limpiarSelectoresCatalogo();
 
         this.terminoBusqueda = '';
         this.filtroEstado = 'todos';

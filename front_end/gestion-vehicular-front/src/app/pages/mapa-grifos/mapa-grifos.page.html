@@ -1,42 +1,107 @@
 <app-site-nav></app-site-nav>
 
-<div class="page-title-bar">
-  <h1><i class="fa-solid fa-map-location-dot"></i> Mapa y Grifos Bomberos</h1>
-</div>
+<ion-content class="ion-padding">
+  <ion-segment [(ngModel)]="vistaActiva" (ionChange)="cambiarVista()">
+    <ion-segment-button value="interactivo">
+      <ion-label>Mapa de Talleres</ion-label>
+    </ion-segment-button>
+    <ion-segment-button value="sig">
+      <ion-label>SIG Oficial Bomberos</ion-label>
+    </ion-segment-button>
+  </ion-segment>
 
-<ion-content [fullscreen]="true" class="ion-padding">
+  <!-- ==================== VISTA 1: MAPA DE TALLERES ==================== -->
+  <div [hidden]="vistaActiva !== 'interactivo'">
+    <div class="filtros-talleres">
+      <ion-select
+        label="Comuna"
+        labelPlacement="stacked"
+        placeholder="Selecciona una comuna"
+        [(ngModel)]="comunaSeleccionada"
+        [disabled]="cargandoComunas"
+        interface="popover">
+        <ion-select-option *ngFor="let comuna of comunas" [value]="comuna">
+          {{ comuna }}
+        </ion-select-option>
+      </ion-select>
 
-  <div class="info-banner">
-    <ion-icon name="information-circle-outline" class="info-banner-icon"></ion-icon>
-    <p class="page-subtitle">
-      Visor oficial del Sistema de Información Geográfica (SIG) de Bomberos de Chile.
-      Puedes interactuar directamente con el mapa a continuación.
+      <ion-button
+        (click)="cargarTalleresPorComuna()"
+        [disabled]="cargandoTalleres || !comunaSeleccionada">
+        <ion-spinner *ngIf="cargandoTalleres" name="crescent"></ion-spinner>
+        <span *ngIf="!cargandoTalleres">Buscar talleres</span>
+      </ion-button>
+    </div>
+
+    <p *ngIf="errorMessage" class="error-message">
+      {{ errorMessage }}
     </p>
-  </div>
 
-  <!-- Contenedor del Visor SIG Bomberos de Chile -->
-  <div class="iframe-container">
-    <iframe 
-      [src]="mapaBomberosUrl" 
-      title="Mapa SIG Bomberos de Chile" 
-      allow="geolocation" 
-      allowfullscreen>
-    </iframe>
-  </div>
+    <div class="map-wrapper">
+      <div #mapaContainer class="leaflet-container-box"></div>
+    </div>
 
-  <!-- Listado complementario de puntos (si tu backend posee datos) -->
-  <div class="puntos-list" *ngIf="puntos.length > 0">
-    <h3>Otros Puntos Registrados</h3>
-    <div class="punto-item" *ngFor="let p of puntos">
-      <ion-chip [color]="colorChip(p.tipo)">
-        <ion-label>{{ etiquetaTipo(p.tipo) }}</ion-label>
-      </ion-chip>
-      <div>
-        <h4>{{ p.nombre }}</h4>
-        <p *ngIf="p.direccion">{{ p.direccion }}</p>
-        <p *ngIf="p.descripcion" class="descripcion">{{ p.descripcion }}</p>
+    <!-- Descripción / detalle de talleres encontrados -->
+    <div *ngIf="talleresEnMapa.length > 0" class="descripcion-seccion">
+      <h3>Talleres en {{ comunaSeleccionada }} ({{ talleresEnMapa.length }})</h3>
+      <div class="cards-grid">
+        <div
+          *ngFor="let taller of talleresEnMapa"
+          class="info-card"
+          (click)="enfocarTaller(taller)">
+          <div class="card-header">
+            <h4>{{ taller.nombre }}</h4>
+            <ion-chip color="warning">
+              <ion-label>Taller</ion-label>
+            </ion-chip>
+          </div>
+          <p *ngIf="taller.direccion"><strong>Ubicación:</strong> {{ taller.direccion }}</p>
+          <p *ngIf="taller.telefono"><strong>Teléfono:</strong> {{ taller.telefono }}</p>
+          <p class="card-desc">
+            Taller mecánico ubicado en {{ comunaSeleccionada }}.
+            <span *ngIf="taller.origen">Fuente: {{ taller.origen }}.</span>
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Descripción de puntos de interés registrados -->
+    <div *ngIf="puntos.length > 0" class="descripcion-seccion">
+      <h3>Puntos de interés y descripción</h3>
+      <div class="cards-grid">
+        <div
+          *ngFor="let punto of puntos"
+          class="info-card"
+          (click)="enfocarPunto(punto)">
+          <div class="card-header">
+            <h4>{{ punto.nombre }}</h4>
+            <ion-chip [color]="colorChip(punto.tipo)">
+              <ion-label>{{ etiquetaTipo(punto.tipo) }}</ion-label>
+            </ion-chip>
+          </div>
+          <p *ngIf="punto.direccion"><strong>Dirección:</strong> {{ punto.direccion }}</p>
+          <p *ngIf="punto.descripcion" class="card-desc">{{ punto.descripcion }}</p>
+        </div>
       </div>
     </div>
   </div>
 
+  <!-- ==================== VISTA 2: SIG OFICIAL BOMBEROS ==================== -->
+  <div *ngIf="vistaActiva === 'sig'">
+    <div class="info-banner">
+      <ion-icon name="information-circle-outline" class="info-banner-icon"></ion-icon>
+      <p class="page-subtitle">
+        Visor oficial de <strong>SIG Bomberos de Chile</strong> con la red nacional de grifos, compañías y cuerpos de bomberos.
+      </p>
+    </div>
+
+    <div class="map-wrapper">
+      <iframe
+        [src]="mapaBomberosUrl"
+        class="sig-iframe"
+        title="SIG Bomberos de Chile"
+        allowfullscreen>
+      </iframe>
+    </div>
+  </div>
 </ion-content>

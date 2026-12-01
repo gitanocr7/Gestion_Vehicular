@@ -183,8 +183,35 @@
 .vehiculo-card-body {
   padding: 16px 0;
   display: flex;
-  flex-direction: column;
-  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+
+  .vehiculo-details {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .vehiculo-thumb {
+    width: 96px;
+    height: 96px;
+    flex-shrink: 0;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    background: #f4f5f8;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+  }
 
   .detail-row {
     display: flex;
@@ -196,6 +223,7 @@
     .icon-box {
       width: 28px;
       height: 28px;
+      flex-shrink: 0;
       border-radius: 8px;
       background: var(--ion-color-light, #f4f5f8);
       display: flex;
@@ -323,6 +351,34 @@
 
 .form-full-width {
   grid-column: 1 / -1;
+}
+
+.imagen-input-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  ion-item {
+    flex: 1;
+    margin-top: 0;
+  }
+
+  .imagen-preview {
+    width: 68px;
+    height: 68px;
+    flex-shrink: 0;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid #d9e2ec;
+    background: #f8fafc;
+
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+  }
 }
 
 /* Mensajes de error */

@@ -149,7 +149,7 @@
 /* Cuadrícula de tarjetas */
 .vehiculos-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
   gap: 20px;
 }
 
@@ -208,12 +208,39 @@
 .vehiculo-card-body {
   padding: 16px 0;
   display: flex;
-  flex-direction: column;
-  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+
+  .vehiculo-details {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .vehiculo-thumb {
+    width: 96px;
+    height: 96px;
+    flex-shrink: 0;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    background: #f4f5f8;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+  }
 
   .detail-row {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     gap: 10px;
     font-size: 0.9rem;
     color: var(--ion-color-dark-tint, #444);
@@ -256,5 +283,11 @@
       width: 100%;
       margin-inline: 0;
     }
+  }
+}
+
+@media (max-width: 420px) {
+  .vehiculos-grid {
+    grid-template-columns: 1fr;
   }
 }

@@ -145,6 +145,8 @@ class MantencionSerializer(serializers.ModelSerializer):
         read_only=True
     )
 
+    vehiculo_imagen = serializers.SerializerMethodField()
+
     usuario_responsable_nombre = serializers.CharField(
         source='usuario_responsable.nombre',
         read_only=True
@@ -153,6 +155,20 @@ class MantencionSerializer(serializers.ModelSerializer):
     class Meta:
         model = Mantencion
         fields = '__all__'
+
+    def get_vehiculo_imagen(self, obj):
+        if not obj.vehiculo:
+            return None
+
+        imagen = getattr(obj.vehiculo, 'imagen', None)
+        if not imagen:
+            return None
+
+        if hasattr(imagen, 'url'):
+            request = self.context.get('request')
+            return request.build_absolute_uri(imagen.url) if request else imagen.url
+
+        return imagen
 
 
 class CostoMantencionSerializer(serializers.ModelSerializer):

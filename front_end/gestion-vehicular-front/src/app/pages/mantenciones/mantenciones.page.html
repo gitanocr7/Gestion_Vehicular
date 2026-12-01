@@ -118,99 +118,110 @@
 
         </div>
 
+        <!-- Detalles + imagen del vehículo al costado derecho -->
         <div class="vehiculo-card-body">
 
-          <!-- Estado operativo compartido con Flota (2 estados) -->
-          <div class="detail-row">
-            <div class="icon-box">
-              <ion-icon name="car-outline"></ion-icon>
+          <div class="vehiculo-details">
+            <!-- Estado operativo compartido con Flota (2 estados) -->
+            <div class="detail-row">
+              <div class="icon-box">
+                <ion-icon name="car-outline"></ion-icon>
+              </div>
+
+              <span>
+                <strong>Estado del vehículo:</strong>
+
+                <ion-badge
+                  [color]="m.vehiculo_estado_operativo === 'Mantención' ? 'warning' : 'success'">
+                  {{ m.vehiculo_estado_operativo === 'Mantención' ? 'Mantención' : 'Completado' }}
+                </ion-badge>
+              </span>
             </div>
 
-            <span>
-              <strong>Estado del vehículo:</strong>
+            <div class="detail-row">
+              <div class="icon-box">
+                <ion-icon name="construct-outline"></ion-icon>
+              </div>
 
-              <ion-badge
-                [color]="m.vehiculo_estado_operativo === 'Mantención' ? 'warning' : 'success'">
-                {{ m.vehiculo_estado_operativo === 'Mantención' ? 'Mantención' : 'Completado' }}
-              </ion-badge>
-            </span>
+              <span>
+                <strong>Tipo:</strong>
+                {{ m.tipo_mantencion || 'No especificado' }}
+              </span>
+            </div>
+
+            <div class="detail-row">
+              <div class="icon-box">
+                <ion-icon name="calendar-outline"></ion-icon>
+              </div>
+
+              <span>
+                <strong>Fecha programada:</strong>
+                {{ m.fecha_programada ? (m.fecha_programada | date:'dd/MM/yyyy') : 'Sin fecha' }}
+              </span>
+            </div>
+
+            <div class="detail-row" *ngIf="m.fecha_realizada">
+              <div class="icon-box">
+                <ion-icon name="checkmark-circle-outline"></ion-icon>
+              </div>
+
+              <span>
+                <strong>Fecha realizada:</strong>
+                {{ m.fecha_realizada | date:'dd/MM/yyyy' }}
+              </span>
+            </div>
+
+            <div class="detail-row">
+              <div class="icon-box">
+                <ion-icon name="speedometer-outline"></ion-icon>
+              </div>
+
+              <span>
+                <strong>Kilometraje:</strong>
+                {{ m.km_actual | number }} km
+              </span>
+            </div>
+
+            <div class="detail-row">
+              <div class="icon-box">
+                <ion-icon name="cash-outline"></ion-icon>
+              </div>
+
+              <span>
+                <strong>Costo total:</strong>
+                {{ m.costo_total | currency:'CLP':'symbol-narrow':'1.0-0' }}
+              </span>
+            </div>
+
+            <div class="detail-row" *ngIf="m.usuario_responsable_nombre">
+              <div class="icon-box">
+                <ion-icon name="person-outline"></ion-icon>
+              </div>
+
+              <span>
+                <strong>Responsable:</strong>
+                {{ m.usuario_responsable_nombre }}
+              </span>
+            </div>
+
+            <div class="detail-row" *ngIf="m.observaciones">
+              <div class="icon-box">
+                <ion-icon name="document-text-outline"></ion-icon>
+              </div>
+
+              <span>
+                <strong>Observaciones:</strong>
+                {{ m.observaciones }}
+              </span>
+            </div>
           </div>
 
-          <div class="detail-row">
-            <div class="icon-box">
-              <ion-icon name="construct-outline"></ion-icon>
-            </div>
-
-            <span>
-              <strong>Tipo:</strong>
-              {{ m.tipo_mantencion || 'No especificado' }}
-            </span>
-          </div>
-
-          <div class="detail-row">
-            <div class="icon-box">
-              <ion-icon name="calendar-outline"></ion-icon>
-            </div>
-
-            <span>
-              <strong>Fecha programada:</strong>
-              {{ m.fecha_programada ? (m.fecha_programada | date:'dd/MM/yyyy') : 'Sin fecha' }}
-            </span>
-          </div>
-
-          <div class="detail-row" *ngIf="m.fecha_realizada">
-            <div class="icon-box">
-              <ion-icon name="checkmark-circle-outline"></ion-icon>
-            </div>
-
-            <span>
-              <strong>Fecha realizada:</strong>
-              {{ m.fecha_realizada | date:'dd/MM/yyyy' }}
-            </span>
-          </div>
-
-          <div class="detail-row">
-            <div class="icon-box">
-              <ion-icon name="speedometer-outline"></ion-icon>
-            </div>
-
-            <span>
-              <strong>Kilometraje:</strong>
-              {{ m.km_actual | number }} km
-            </span>
-          </div>
-
-          <div class="detail-row">
-            <div class="icon-box">
-              <ion-icon name="cash-outline"></ion-icon>
-            </div>
-
-            <span>
-              <strong>Costo total:</strong>
-              {{ m.costo_total | currency:'CLP':'symbol-narrow':'1.0-0' }}
-            </span>
-          </div>
-
-          <div class="detail-row" *ngIf="m.usuario_responsable_nombre">
-            <div class="icon-box">
-              <ion-icon name="person-outline"></ion-icon>
-            </div>
-
-            <span>
-              <strong>Responsable:</strong>
-              {{ m.usuario_responsable_nombre }}
-            </span>
-          </div>
-
-          <div class="detail-row" *ngIf="m.observaciones">
-            <div class="icon-box">
-              <ion-icon name="document-text-outline"></ion-icon>
-            </div>
-
-            <span>
-              <strong>Observaciones:</strong>
-              {{ m.observaciones }}
-            </span>
+          <div class="vehiculo-thumb" *ngIf="m.vehiculo_imagen">
+            <img
+              [src]="m.vehiculo_imagen"
+              [alt]="(m.vehiculo_marca || '') + ' ' + (m.vehiculo_modelo || 'Vehículo')"
+              referrerpolicy="no-referrer"
+              loading="lazy" />
           </div>
 
         </div>
