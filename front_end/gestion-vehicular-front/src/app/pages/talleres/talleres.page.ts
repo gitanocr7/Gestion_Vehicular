@@ -79,10 +79,44 @@ export class TalleresPage implements OnInit {
 
   comunas: string[] = [];
 
+  readonly materialesOpciones: string[] = [
+    'Pastillas de freno',
+    'Discos de freno',
+    'Filtro de aceite',
+    'Filtro de aire',
+    'Correa de distribución',
+    'Bujías',
+    'Batería 12V'
+  ];
+
+  readonly insumosOpciones: string[] = [
+    'Aceite motor 15W-40',
+    'Líquido de frenos',
+    'Refrigerante / anticongelante',
+    'Grasa multipropósito',
+    'Limpia contactos eléctrico',
+    'Silicona automotriz',
+    'Agua destilada'
+  ];
+
+  readonly unidadesOpciones: string[] = [
+    'Litros',
+    'Unidad',
+    'Voltios',
+    'Pulgadas'
+  ];
+
   // Estado del cuadro de formulario separado exclusivo del rol Mecánico
   itemSeleccionadoDetalle: any = null;
   mostrarFormularioDetalles = false;
+  modoEdicion = false;
   mensajeGuardado = '';
+  guardandoDetalle = false;
+  errorDetalle = '';
+
+  // Estado del modal de solo lectura (visible para cualquier usuario/cliente con detalle)
+  itemVerDetalle: any = null;
+  mostrarVerDetalles = false;
 
   // Materiales (vacíos por defecto)
   materialNombre = '';
@@ -270,15 +304,18 @@ export class TalleresPage implements OnInit {
     );
   }
 
-  abrirFormularioDetalles(item: any): void {
+  abrirFormularioDetalles(item: any, editar = false): void {
     if (!this.esMecanico) {
       return;
     }
 
+    this.modoEdicion = editar;
     this.itemSeleccionadoDetalle = item;
     this.mostrarFormularioDetalles = true;
     this.mensajeGuardado = '';
+    this.errorDetalle = '';
 
+    // Limpia solo los inputs de nuevo ítem, conservando lo ya guardado
     this.materialNombre = '';
     this.materialCantidad = null;
     this.materialUnidad = '';
@@ -289,6 +326,7 @@ export class TalleresPage implements OnInit {
     this.insumoUnidad = '';
     this.insumoCostoUnitario = null;
 
+    // Clona las listas guardadas para editarlas sin mutar la tarjeta antes de guardar
     this.materialesAgregados = Array.isArray(item?.materiales)
       ? item.materiales.map((m: any) => ({ ...m }))
       : [];
@@ -306,8 +344,9 @@ export class TalleresPage implements OnInit {
         ? Number(item.valor_mano_obra)
         : null;
 
-    if (item?.valor_total !== undefined && item?.valor_total !== null) {
-      this.valorTotal = Number(item.valor_total);
+    const totalGuardado = item?.valor_total ?? item?.costo_total;
+    if (totalGuardado !== undefined && totalGuardado !== null && Number(totalGuardado) > 0) {
+      this.valorTotal = Number(totalGuardado);
       this.valorTotalEditadoManual = true;
     } else {
       this.valorTotalEditadoManual = false;
@@ -320,9 +359,73 @@ export class TalleresPage implements OnInit {
 
   cerrarFormularioDetalles(): void {
     this.mostrarFormularioDetalles = false;
+    this.modoEdicion = false;
     this.itemSeleccionadoDetalle = null;
     this.mensajeGuardado = '';
+    this.errorDetalle = '';
     this.cdr.detectChanges();
+  }
+
+  abrirVerDetalles(item: any): void {
+    this.itemVerDetalle = item;
+    this.mostrarVerDetalles = true;
+    this.cdr.detectChanges();
+  }
+
+  cerrarVerDetalles(): void {
+    this.mostrarVerDetalles = false;
+    this.itemVerDetalle = null;
+    this.cdr.detectChanges();
+  }
+
+  tieneDetalle(item: any): boolean {
+    if (!item) {
+      return false;
+    }
+    const tieneMateriales = Array.isArray(item.materiales) && item.materiales.length > 0;
+    const tieneInsumos = Array.isArray(item.insumos) && item.insumos.length > 0;
+    const tieneHoras = Number(item.horas_trabajadas) > 0;
+    const tieneManoObra = Number(item.valor_mano_obra) > 0;
+    const tieneTotal = Number(item.valor_total) > 0;
+
+    return tieneMateriales || tieneInsumos || tieneHoras || tieneManoObra || tieneTotal;
+  }
+
+  tieneDetalleRegistrado(item: any): boolean {
+    return this.tieneDetalle(item);
+  }
+
+  estaCompletada(item: any): boolean {
+    const estado = this.normalizar(item?.estado || '');
+    return (
+      estado.includes('completad') ||
+      estado.includes('finalizad') ||
+      estado.includes('realizad')
+    );
+  }
+
+  marcarComoCompletado(item: any): void {
+    if (!this.esMecanico || !item?.id) {
+      return;
+    }
+
+    // Nota: si tu modelo Mantencion en Django usa choices para 'estado'
+    // (ej. 'Completada' o 'Realizada'), usa exactamente ese valor aquí.
+    const payload: Partial<Mantencion> = {
+      estado: 'Completada'
+    };
+
+    this.mantencionService.actualizar(item.id, payload).subscribe({
+      next: (res: any) => {
+        item.estado = res?.estado || 'Completada';
+        item.vehiculo_estado = 'Completado';
+        this.cargarVehiculosConTaller();
+        this.cdr.detectChanges();
+      },
+      error: (err: any) => {
+        console.error('Error al marcar como completado:', err);
+      }
+    });
   }
 
   agregarMaterial(): void {
@@ -341,7 +444,7 @@ export class TalleresPage implements OnInit {
     this.materialesAgregados.push({
       nombre,
       cantidad,
-      unidad: this.materialUnidad.trim() || 'und',
+      unidad: this.materialUnidad.trim() || 'Unidad',
       costo_unitario: costoUnitario
     });
 
@@ -377,7 +480,7 @@ export class TalleresPage implements OnInit {
     this.insumosAgregados.push({
       nombre,
       cantidad,
-      unidad: this.insumoUnidad.trim() || 'L',
+      unidad: this.insumoUnidad.trim() || 'Litros',
       costo_unitario: costoUnitario
     });
 
@@ -430,31 +533,68 @@ export class TalleresPage implements OnInit {
   }
 
   guardarDetalle(): void {
-    if (!this.esMecanico || !this.itemSeleccionadoDetalle) {
+    if (!this.esMecanico || !this.itemSeleccionadoDetalle || this.guardandoDetalle) {
       return;
     }
 
-    const totalFinal = Number(this.valorTotal) || 0;
+    const actual = this.itemSeleccionadoDetalle;
 
-    const payload: any = {
+    // Conserva los valores guardados si el campo quedó vacío/sin cambios
+    const horasFinal =
+      this.horasTrabajadas !== null && this.horasTrabajadas !== undefined
+        ? Number(this.horasTrabajadas)
+        : Number(actual.horas_trabajadas || 0);
+
+    const manoObraFinal =
+      this.valorManoObra !== null && this.valorManoObra !== undefined
+        ? Number(this.valorManoObra)
+        : Number(actual.valor_mano_obra || 0);
+
+    const totalFinal =
+      this.valorTotal !== null && this.valorTotal !== undefined
+        ? Number(this.valorTotal)
+        : Number(actual.valor_total ?? actual.costo_total ?? 0);
+
+    // PATCH solo con los campos de detalle (sin tocar estado, taller, vehículo, etc.)
+    const payload: Partial<Mantencion> & Record<string, any> = {
       materiales: this.materialesAgregados,
       insumos: this.insumosAgregados,
-      horas_trabajadas: Number(this.horasTrabajadas) || 0,
-      valor_mano_obra: Number(this.valorManoObra) || 0,
+      horas_trabajadas: horasFinal,
+      valor_mano_obra: manoObraFinal,
       valor_total: totalFinal,
       costo_total: totalFinal
     };
 
-    Object.assign(this.itemSeleccionadoDetalle, payload);
-    this.mensajeGuardado =
-      `Detalle guardado para ${this.itemSeleccionadoDetalle.vehiculo_patente || 'el vehículo'}.`;
+    this.guardandoDetalle = true;
+    this.errorDetalle = '';
+    this.mensajeGuardado = '';
 
-    // Si tu backend acepta estos campos en PATCH /mantenciones/<id>/, descomenta:
-    // this.mantencionService.actualizar(this.itemSeleccionadoDetalle.id, payload as Partial<Mantencion>).subscribe({
-    //   error: (err) => console.error('Error al sincronizar detalle:', err)
-    // });
-
-    this.cdr.detectChanges();
+    this.mantencionService
+      .actualizar(actual.id, payload)
+      .subscribe({
+        next: (res: any) => {
+          Object.assign(
+            this.itemSeleccionadoDetalle,
+            payload,
+            res && typeof res === 'object' ? res : {}
+          );
+          this.guardandoDetalle = false;
+          this.mensajeGuardado = this.modoEdicion
+            ? `Cambios actualizados para ${actual.vehiculo_patente || 'el vehículo'}.`
+            : `Detalle guardado para ${actual.vehiculo_patente || 'el vehículo'}.`;
+          this.cargarVehiculosConTaller();
+          this.cdr.detectChanges();
+        },
+        error: (err: any) => {
+          console.error('Error al actualizar detalle en BD:', err);
+          this.guardandoDetalle = false;
+          this.errorDetalle =
+            err?.error?.detail ||
+            err?.error?.mensaje ||
+            'No se pudo actualizar el detalle en la base de datos.';
+          this.cdr.detectChanges();
+        }
+      });
   }
 
   colorEstado(estado: string): string {

@@ -51,6 +51,7 @@ from .serializers import (
 
 from .permissions import (
     EsAdminOReadonly,
+    EsAdminOMecanico,
     SoloAdmin,
     LecturaPublicaEscrituraAdmin,
     es_admin,
@@ -176,7 +177,7 @@ class PersonalViewSet(viewsets.ModelViewSet):
 
 class MantencionViewSet(viewsets.ModelViewSet):
     serializer_class = MantencionSerializer
-    permission_classes = [EsAdminOReadonly]
+    permission_classes = [EsAdminOMecanico]
 
     def get_queryset(self):
         queryset = (

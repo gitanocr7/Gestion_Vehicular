@@ -168,6 +168,13 @@ class Mantencion(models.Model):
     )
     km_actual = models.IntegerField()
     observaciones = models.TextField(blank=True, null=True)
+
+    materiales = models.JSONField(default=list, blank=True)
+    insumos = models.JSONField(default=list, blank=True)
+    horas_trabajadas = models.DecimalField(max_digits=6, decimal_places=2, null=True, blank=True)
+    valor_mano_obra = models.IntegerField(null=True, blank=True)
+    valor_total = models.IntegerField(null=True, blank=True)
+
     costo_total = models.DecimalField(
         max_digits=10,
         decimal_places=2,

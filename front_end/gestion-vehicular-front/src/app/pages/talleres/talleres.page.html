@@ -145,7 +145,9 @@
               <div class="info-icon-box"><ion-icon name="car-sport-outline"></ion-icon></div>
               <span>
                 <strong>Estado del vehículo:</strong>
-                <span class="estado-vehiculo-pill">{{ m.vehiculo_estado || 'Mantención' }}</span>
+                <span class="estado-vehiculo-pill">
+                  {{ m.vehiculo_estado || (estaCompletada(m) ? 'Completado' : 'Mantención') }}
+                </span>
               </span>
             </div>
 
@@ -190,20 +192,145 @@
             class="vehiculo-foto-thumb" />
         </div>
 
-        <div class="vehiculo-card-actions" *ngIf="esMecanico">
+        <div class="vehiculo-card-actions" *ngIf="esMecanico || tieneDetalle(m)">
+          <!-- Mecánico: Agregar cuando aún no hay detalles -->
           <ion-button
+            *ngIf="esMecanico && !tieneDetalle(m)"
             size="small"
             fill="outline"
             color="primary"
-            (click)="abrirFormularioDetalles(m)">
+            (click)="abrirFormularioDetalles(m, false)">
             <ion-icon name="add-circle-outline" slot="start"></ion-icon>
             Agregar detalles
+          </ion-button>
+
+          <!-- Mecánico: Editar cuando ya existen detalles guardados -->
+          <ion-button
+            *ngIf="esMecanico && tieneDetalle(m)"
+            size="small"
+            fill="outline"
+            color="warning"
+            (click)="abrirFormularioDetalles(m, true)">
+            <ion-icon name="create-outline" slot="start"></ion-icon>
+            Editar detalles
+          </ion-button>
+
+          <!-- Solo mecánico marca como completado -->
+          <ion-button
+            *ngIf="esMecanico && !estaCompletada(m)"
+            size="small"
+            fill="solid"
+            color="success"
+            (click)="marcarComoCompletado(m)">
+            <ion-icon name="checkmark-done-outline" slot="start"></ion-icon>
+            Marcar completado
+          </ion-button>
+
+          <!-- Todos los roles (incluido usuario) pueden ver si hay detalle -->
+          <ion-button
+            *ngIf="tieneDetalle(m)"
+            size="small"
+            fill="outline"
+            color="secondary"
+            (click)="abrirVerDetalles(m)">
+            <ion-icon name="eye-outline" slot="start"></ion-icon>
+            Ver detalles
           </ion-button>
         </div>
       </div>
     </div>
 
-    <!-- Cuadro de formulario separado (visible solo para el rol Mecánico al pulsar "Agregar detalles") -->
+    <!-- Modal de solo lectura (visible para cualquier rol al pulsar "Ver detalles") -->
+    <div
+      class="detalle-modal-backdrop"
+      *ngIf="mostrarVerDetalles && itemVerDetalle">
+      <div class="detalle-modal-card">
+        <div class="detalle-modal-header">
+          <div>
+            <span class="detalle-modal-tag">Detalle de mantención</span>
+            <h3>
+              {{ itemVerDetalle.vehiculo_patente || ('Vehículo ' + itemVerDetalle.vehiculo) }}
+            </h3>
+            <p *ngIf="itemVerDetalle.taller">
+              {{ itemVerDetalle.taller }}
+              <span *ngIf="itemVerDetalle.comuna">· {{ itemVerDetalle.comuna }}</span>
+            </p>
+          </div>
+          <button
+            type="button"
+            class="detalle-close-btn"
+            (click)="cerrarVerDetalles()"
+            aria-label="Cerrar">
+            <ion-icon name="close-outline"></ion-icon>
+          </button>
+        </div>
+
+        <div class="detalle-modal-body">
+          <!-- Materiales -->
+          <section class="detalle-seccion" *ngIf="itemVerDetalle.materiales?.length > 0">
+            <div class="detalle-seccion-titulo">
+              <ion-icon name="construct-outline"></ion-icon>
+              <h4>Materiales</h4>
+            </div>
+            <ul class="detalle-lista">
+              <li *ngFor="let mat of itemVerDetalle.materiales">
+                <span>
+                  <strong>{{ mat.nombre }}</strong> · {{ mat.cantidad }} {{ mat.unidad }}
+                  <em *ngIf="mat.costo_unitario">({{ mat.costo_unitario | currency:'CLP':'symbol-narrow':'1.0-0' }} c/u)</em>
+                </span>
+              </li>
+            </ul>
+          </section>
+
+          <!-- Insumos -->
+          <section class="detalle-seccion" *ngIf="itemVerDetalle.insumos?.length > 0">
+            <div class="detalle-seccion-titulo">
+              <ion-icon name="water-outline"></ion-icon>
+              <h4>Insumos</h4>
+            </div>
+            <ul class="detalle-lista">
+              <li *ngFor="let ins of itemVerDetalle.insumos">
+                <span>
+                  <strong>{{ ins.nombre }}</strong> · {{ ins.cantidad }} {{ ins.unidad }}
+                  <em *ngIf="ins.costo_unitario">({{ ins.costo_unitario | currency:'CLP':'symbol-narrow':'1.0-0' }} c/u)</em>
+                </span>
+              </li>
+            </ul>
+          </section>
+
+          <!-- Mano de obra y total -->
+          <section class="detalle-seccion">
+            <div class="detalle-seccion-titulo">
+              <ion-icon name="time-outline"></ion-icon>
+              <h4>Resumen de costos</h4>
+            </div>
+            <div class="info-fila" *ngIf="itemVerDetalle.horas_trabajadas">
+              <span><strong>Horas trabajadas:</strong> {{ itemVerDetalle.horas_trabajadas }} hrs</span>
+            </div>
+            <div class="info-fila" *ngIf="itemVerDetalle.valor_mano_obra">
+              <span>
+                <strong>Valor mano de obra:</strong>
+                {{ itemVerDetalle.valor_mano_obra | currency:'CLP':'symbol-narrow':'1.0-0' }}
+              </span>
+            </div>
+            <div class="info-fila">
+              <span>
+                <strong>Valor total:</strong>
+                {{ (itemVerDetalle.valor_total ?? itemVerDetalle.costo_total) | currency:'CLP':'symbol-narrow':'1.0-0' }}
+              </span>
+            </div>
+          </section>
+        </div>
+
+        <div class="detalle-modal-footer">
+          <ion-button fill="outline" color="medium" (click)="cerrarVerDetalles()">
+            Cerrar
+          </ion-button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Cuadro de formulario separado (visible solo para el rol Mecánico al pulsar "Agregar/Editar detalles") -->
     <div
       class="detalle-modal-backdrop"
       *ngIf="esMecanico && mostrarFormularioDetalles && itemSeleccionadoDetalle">
@@ -238,12 +365,16 @@
 
             <div class="detalle-grid-2">
               <ion-item lines="none" class="detalle-field">
-                <ion-input
+                <ion-select
                   label="Material"
                   label-placement="stacked"
-                  [(ngModel)]="materialNombre"
-                  placeholder="Ej. Pastillas de freno">
-                </ion-input>
+                  placeholder="Selecciona un material"
+                  interface="popover"
+                  [(ngModel)]="materialNombre">
+                  <ion-select-option *ngFor="let mat of materialesOpciones" [value]="mat">
+                    {{ mat }}
+                  </ion-select-option>
+                </ion-select>
               </ion-item>
 
               <ion-item lines="none" class="detalle-field">
@@ -257,11 +388,16 @@
               </ion-item>
 
               <ion-item lines="none" class="detalle-field">
-                <ion-input
+                <ion-select
                   label="Unidad"
                   label-placement="stacked"
+                  placeholder="Selecciona unidad"
+                  interface="popover"
                   [(ngModel)]="materialUnidad">
-                </ion-input>
+                  <ion-select-option *ngFor="let u of unidadesOpciones" [value]="u">
+                    {{ u }}
+                  </ion-select-option>
+                </ion-select>
               </ion-item>
 
               <ion-item lines="none" class="detalle-field">
@@ -307,12 +443,16 @@
 
             <div class="detalle-grid-2">
               <ion-item lines="none" class="detalle-field">
-                <ion-input
+                <ion-select
                   label="Insumo"
                   label-placement="stacked"
-                  [(ngModel)]="insumoNombre"
-                  placeholder="Ej. Aceite 15W-40">
-                </ion-input>
+                  placeholder="Selecciona un insumo"
+                  interface="popover"
+                  [(ngModel)]="insumoNombre">
+                  <ion-select-option *ngFor="let ins of insumosOpciones" [value]="ins">
+                    {{ ins }}
+                  </ion-select-option>
+                </ion-select>
               </ion-item>
 
               <ion-item lines="none" class="detalle-field">
@@ -326,11 +466,16 @@
               </ion-item>
 
               <ion-item lines="none" class="detalle-field">
-                <ion-input
+                <ion-select
                   label="Unidad"
                   label-placement="stacked"
+                  placeholder="Selecciona unidad"
+                  interface="popover"
                   [(ngModel)]="insumoUnidad">
-                </ion-input>
+                  <ion-select-option *ngFor="let u of unidadesOpciones" [value]="u">
+                    {{ u }}
+                  </ion-select-option>
+                </ion-select>
               </ion-item>
 
               <ion-item lines="none" class="detalle-field">
@@ -431,9 +576,9 @@
           <ion-button fill="outline" color="medium" (click)="cerrarFormularioDetalles()">
             Cerrar
           </ion-button>
-          <ion-button color="primary" (click)="guardarDetalle()">
+          <ion-button color="primary" (click)="guardarDetalle()" [disabled]="guardandoDetalle">
             <ion-icon name="save-outline" slot="start"></ion-icon>
-            Guardar detalle
+            {{ modoEdicion ? 'Guardar cambios' : 'Guardar detalle' }}
           </ion-button>
         </div>
       </div>

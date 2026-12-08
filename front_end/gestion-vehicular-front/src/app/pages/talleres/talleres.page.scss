@@ -583,6 +583,42 @@
   font-weight: 600;
 }
 
+.detalle-vacio {
+  margin: 0;
+  font-size: 0.88rem;
+  color: #64748b;
+}
+
+.detalle-resumen-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+
+  > div {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+
+    span {
+      font-size: 0.78rem;
+      color: #64748b;
+    }
+
+    strong {
+      font-size: 0.98rem;
+      color: #0f172a;
+    }
+  }
+
+  @media (max-width: 576px) {
+    grid-template-columns: 1fr;
+  }
+}
+
 .detalle-modal-footer {
   display: flex;
   align-items: center;

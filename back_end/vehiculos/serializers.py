@@ -140,6 +140,11 @@ class MantencionSerializer(serializers.ModelSerializer):
         read_only=True
     )
 
+    vehiculo_estado = serializers.CharField(
+        source='vehiculo.estado_operativo',
+        read_only=True
+    )
+
     vehiculo_estado_operativo = serializers.CharField(
         source='vehiculo.estado_operativo',
         read_only=True
@@ -154,6 +159,8 @@ class MantencionSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Mantencion
+        # Incluye todos los campos del modelo Mantencion, incluyendo:
+        # materiales, insumos, horas_trabajadas, valor_mano_obra, valor_total y costo_total.
         fields = '__all__'
 
     def get_vehiculo_imagen(self, obj):

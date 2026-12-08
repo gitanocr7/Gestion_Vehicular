@@ -1,8 +1,14 @@
-
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
+
+export interface ItemDetalleMantencion {
+  nombre: string;
+  cantidad: number;
+  unidad: string;
+  costo_unitario: number;
+}
 
 export interface Mantencion {
   id: number;
@@ -10,6 +16,11 @@ export interface Mantencion {
   vehiculo_patente?: string;
   vehiculo_marca?: string;
   vehiculo_modelo?: string;
+  vehiculo_estado?: string;
+  vehiculo_foto?: string | null;
+  foto?: string | null;
+  comuna?: string | null;
+  taller?: string | null;
   usuario_responsable: number;
   usuario_responsable_nombre?: string;
   tipo_mantencion: string;
@@ -18,6 +29,11 @@ export interface Mantencion {
   estado: string;
   km_actual: number;
   observaciones?: string | null;
+  materiales?: ItemDetalleMantencion[];
+  insumos?: ItemDetalleMantencion[];
+  horas_trabajadas?: number | string | null;
+  valor_mano_obra?: number | null;
+  valor_total?: number | null;
   costo_total: string | number;
   vehiculo_imagen?: string | null;
 }
