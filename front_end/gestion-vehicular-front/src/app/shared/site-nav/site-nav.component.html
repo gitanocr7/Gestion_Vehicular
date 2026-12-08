@@ -61,7 +61,8 @@
       </a>
     </li>
 
-    <li>
+    <!-- Habilitado para todos los roles (incluyendo Mecánico) -->
+    <li *ngIf="puedeVerTalleres">
       <a
         routerLink="/talleres"
         routerLinkActive="active"

@@ -65,8 +65,46 @@ export class AuthService {
     return user?.rol?.toString().trim().toLowerCase() ?? '';
   }
 
+  /**
+   * Devuelve el rol en minúsculas y sin tildes (ej: "Mecánico" -> "mecanico")
+   */
+  getNormalizedRole(): string {
+    return this.getRole()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '');
+  }
+
   getToken(): string | null {
     const usuario = this.getUser();
     return usuario?.token ?? null;
+  }
+
+  // --- Helpers de roles ---
+
+  isAdmin(): boolean {
+    const role = this.getNormalizedRole();
+    return role === 'administrador' || role === 'admin';
+  }
+
+  isMecanico(): boolean {
+    return this.getNormalizedRole() === 'mecanico';
+  }
+
+  // --- Permisos por módulo ---
+
+  canViewVehiculos(): boolean {
+    return this.isAdmin() || this.isMecanico();
+  }
+
+  canManageVehiculos(): boolean {
+    return this.isAdmin();
+  }
+
+  canViewMantenciones(): boolean {
+    return this.isAdmin() || this.isMecanico();
+  }
+
+  canManageMantenciones(): boolean {
+    return this.isAdmin();
   }
 }

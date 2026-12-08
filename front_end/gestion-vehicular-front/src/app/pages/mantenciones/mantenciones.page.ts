@@ -22,12 +22,24 @@ import {
   IonSpinner,
   IonSearchbar,
   IonSegment,
-  IonSegmentButton
+  IonSegmentButton,
+  IonSelect,
+  IonSelectOption
 } from '@ionic/angular';
 
 import { SiteNavComponent } from '../../shared/site-nav/site-nav.component';
 import { AuthService } from '../../services/auth.service';
 import { MantencionesService } from '../../services/mantenciones.service';
+import { TalleresService, Taller } from '../../services/talleres.service';
+
+interface RegionChile {
+  region: string;
+  comunas: string[];
+}
+
+interface DatosChile {
+  regiones: RegionChile[];
+}
 
 @Component({
   selector: 'app-mantenciones',
@@ -56,7 +68,9 @@ import { MantencionesService } from '../../services/mantenciones.service';
     IonSpinner,
     IonSearchbar,
     IonSegment,
-    IonSegmentButton
+    IonSegmentButton,
+    IonSelect,
+    IonSelectOption
   ]
 })
 export class MantencionesPage implements OnInit {
@@ -68,6 +82,17 @@ export class MantencionesPage implements OnInit {
 
   terminoBusqueda = '';
   filtroEstado = 'todas';
+
+  // Flujo para asignar/agregar mantención a un taller: Comuna -> Taller
+  mostrarPanelTaller = false;
+  mantencionDestino: any = null;
+  comunas: string[] = [];
+  cargandoComunas = false;
+  comunaTallerSeleccionada = '';
+  talleresDisponibles: Taller[] = [];
+  cargandoTalleres = false;
+  tallerSeleccionadoNombre = '';
+  guardandoTaller = false;
 
   // Los valores deben coincidir con los estados reales del backend
   // (Pendiente, En proceso, Completada, Cancelada), en minúsculas.
@@ -83,17 +108,131 @@ export class MantencionesPage implements OnInit {
     private router: Router,
     private authService: AuthService,
     private mantencionService: MantencionesService,
+    private talleresService: TalleresService,
     private alertController: AlertController,
     private cdr: ChangeDetectorRef
   ) {}
 
   ngOnInit(): void {
     this.verificarRolUsuario();
+    this.cargarComunas();
   }
 
   ionViewWillEnter(): void {
     this.verificarRolUsuario();
     this.cargarMantenciones();
+  }
+
+  async cargarComunas(): Promise<void> {
+    this.cargandoComunas = true;
+    try {
+      const respuesta = await fetch(
+        'https://juanbrujo.github.io/chile-regiones-comunas/data/original-simple.json'
+      );
+      if (!respuesta.ok) {
+        throw new Error('No se pudo obtener el listado de comunas.');
+      }
+      const datos: DatosChile = await respuesta.json();
+      this.comunas = datos.regiones
+        .flatMap(region => region.comunas)
+        .sort((a, b) => a.localeCompare(b, 'es'));
+    } catch (error) {
+      console.error('Error al cargar comunas:', error);
+    } finally {
+      this.cargandoComunas = false;
+      this.cdr.detectChanges();
+    }
+  }
+
+  abrirAsignarTaller(mantencion: any): void {
+    this.mantencionDestino = mantencion;
+    this.mostrarPanelTaller = true;
+    this.comunaTallerSeleccionada = mantencion?.comuna ?? '';
+    this.tallerSeleccionadoNombre = mantencion?.taller ?? '';
+    this.talleresDisponibles = [];
+
+    if (this.comunas.length === 0) {
+      this.cargarComunas();
+    }
+
+    if (this.comunaTallerSeleccionada) {
+      this.onComunaTallerChange(this.comunaTallerSeleccionada);
+    }
+
+    this.cdr.detectChanges();
+  }
+
+  cerrarAsignarTaller(): void {
+    this.mostrarPanelTaller = false;
+    this.mantencionDestino = null;
+    this.comunaTallerSeleccionada = '';
+    this.tallerSeleccionadoNombre = '';
+    this.talleresDisponibles = [];
+    this.cdr.detectChanges();
+  }
+
+  onComunaTallerChange(comuna: string): void {
+    this.comunaTallerSeleccionada = comuna || '';
+    this.tallerSeleccionadoNombre = '';
+    this.talleresDisponibles = [];
+
+    if (!this.comunaTallerSeleccionada) {
+      this.cdr.detectChanges();
+      return;
+    }
+
+    this.cargandoTalleres = true;
+    this.cdr.detectChanges();
+
+    this.talleresService.buscarPorComuna(this.comunaTallerSeleccionada).subscribe({
+      next: (respuesta) => {
+        this.talleresDisponibles = respuesta?.talleres ?? [];
+        this.cargandoTalleres = false;
+        this.cdr.detectChanges();
+      },
+      error: (err) => {
+        console.error('Error al cargar talleres por comuna:', err);
+        this.talleresDisponibles = [];
+        this.cargandoTalleres = false;
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  guardarTallerEnMantencion(): void {
+    if (!this.mantencionDestino || !this.comunaTallerSeleccionada || !this.tallerSeleccionadoNombre) {
+      this.mostrarAlerta('Faltan datos', 'Selecciona primero una comuna y luego un taller.');
+      return;
+    }
+
+    this.guardandoTaller = true;
+    const payload: any = {
+      comuna: this.comunaTallerSeleccionada,
+      taller: this.tallerSeleccionadoNombre
+    };
+
+    this.mantencionService.actualizar(this.mantencionDestino.id, payload).subscribe({
+      next: () => {
+        this.mantencionDestino.comuna = this.comunaTallerSeleccionada;
+        this.mantencionDestino.taller = this.tallerSeleccionadoNombre;
+        this.guardandoTaller = false;
+        this.mostrarPanelTaller = false;
+        this.mostrarAlerta(
+          'Taller asignado',
+          `Se asignó el taller "${this.tallerSeleccionadoNombre}" (${this.comunaTallerSeleccionada}).`
+        );
+        this.cargarMantenciones();
+      },
+      error: (err: any) => {
+        console.error('Error al asignar taller:', err);
+        this.guardandoTaller = false;
+        this.mostrarAlerta(
+          'Error',
+          err?.error?.mensaje || 'No se pudo asignar el taller a la mantención.'
+        );
+        this.cdr.detectChanges();
+      }
+    });
   }
 
   get mantencionesFiltradas(): any[] {

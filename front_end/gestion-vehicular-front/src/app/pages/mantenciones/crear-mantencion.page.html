@@ -1,12 +1,10 @@
 <app-site-nav></app-site-nav>
 
-
-
 <ion-content class="ion-padding">
   <div class="form-container">
     <ion-card>
       <ion-card-header>
-<ion-card-title>{{ modoEdicion ? 'Editar mantención' : 'Nueva mantención' }}</ion-card-title>
+        <ion-card-title>{{ modoEdicion ? 'Editar mantención' : 'Nueva mantención' }}</ion-card-title>
         <ion-card-subtitle>
           Completa los datos de la intervención del vehículo.
         </ion-card-subtitle>
@@ -30,6 +28,50 @@
                   [value]="vehiculo.id">
                   {{ vehiculo.patente }} -
                   {{ vehiculo.marca }} {{ vehiculo.modelo }}
+                </ion-select-option>
+              </ion-select>
+            </ion-item>
+
+            <!-- 1. Selector de Comuna -->
+            <ion-item>
+              <ion-select
+                label="Comuna del taller"
+                labelPlacement="stacked"
+                name="comuna_taller"
+                [(ngModel)]="comunaSeleccionada"
+                (ionChange)="onComunaChange()"
+                placeholder="Selecciona una comuna"
+                interface="popover"
+                required>
+                <ion-select-option
+                  *ngFor="let comuna of comunas"
+                  [value]="comuna">
+                  {{ comuna }}
+                </ion-select-option>
+              </ion-select>
+            </ion-item>
+
+            <!-- 2. Selector de Taller (depende de la comuna) -->
+            <ion-item>
+              <ion-select
+                label="Taller asignado"
+                labelPlacement="stacked"
+                name="taller"
+                [(ngModel)]="formulario.taller"
+                [disabled]="!comunaSeleccionada || cargandoTalleres || talleres.length === 0"
+                [placeholder]="
+                  cargandoTalleres
+                    ? 'Cargando talleres...'
+                    : (!comunaSeleccionada
+                        ? 'Primero selecciona una comuna'
+                        : (talleres.length === 0 ? 'Sin talleres en esta comuna' : 'Selecciona un taller'))
+                "
+                interface="popover"
+                required>
+                <ion-select-option
+                  *ngFor="let t of talleres"
+                  [value]="t.nombre">
+                  {{ t.nombre }}{{ t.direccion ? ' - ' + t.direccion : '' }}
                 </ion-select-option>
               </ion-select>
             </ion-item>
@@ -154,8 +196,8 @@
               expand="block"
               [disabled]="guardando || formMantencion.invalid">
               <ion-icon name="save-outline" slot="start"></ion-icon>
-{{ guardando ? 'Guardando...' : (modoEdicion ? 'Guardar cambios' : 'Guardar mantención') }} 
-           </ion-button>
+              {{ guardando ? 'Guardando...' : (modoEdicion ? 'Guardar cambios' : 'Guardar mantención') }}
+            </ion-button>
             <ion-button
               type="button"
               expand="block"

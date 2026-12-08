@@ -34,10 +34,25 @@ import {
   VehiculosService,
   Vehiculo
 } from '../../services/vehiculos.service';
+import {
+  TalleresService,
+  Taller
+} from '../../services/talleres.service';
 import { environment } from '../../../environments/environment';
+
+interface RegionChile {
+  region: string;
+  comunas: string[];
+}
+
+interface DatosChile {
+  regiones: RegionChile[];
+}
 
 type FormularioMantencion = {
   vehiculo: number | string;
+  comuna: string;
+  taller: string;
   usuario_responsable: number | string;
   tipo_mantencion: string;
   fecha_programada: string;
@@ -83,6 +98,8 @@ export class CrearMantencionPage {
   guardando = false;
   cargandoVehiculos = false;
   cargandoUsuarios = false;
+  cargandoComunas = false;
+  cargandoTalleres = false;
 
   // true cuando la ruta es /mantenciones/editar/:id
   modoEdicion = false;
@@ -90,6 +107,9 @@ export class CrearMantencionPage {
 
   vehiculos: Vehiculo[] = [];
   usuarios: any[] = [];
+  comunas: string[] = [];
+  comunaSeleccionada = '';
+  talleres: Taller[] = [];
 
   private usuariosUrl =
     `${environment.apiUrl.replace(/\/+$/, '')}/usuarios/`;
@@ -102,6 +122,7 @@ export class CrearMantencionPage {
     private authService: AuthService,
     private mantencionesService: MantencionesService,
     private vehiculosService: VehiculosService,
+    private talleresService: TalleresService,
     private http: HttpClient,
     private alertController: AlertController,
     private cdr: ChangeDetectorRef
@@ -110,6 +131,8 @@ export class CrearMantencionPage {
   private formularioVacio(): FormularioMantencion {
     return {
       vehiculo: '',
+      comuna: '',
+      taller: '',
       usuario_responsable: '',
       tipo_mantencion: 'Preventiva',
       fecha_programada: '',
@@ -146,10 +169,17 @@ export class CrearMantencionPage {
     this.mantencionId = this.modoEdicion ? id : null;
 
     this.guardando = false;
+    this.comunaSeleccionada = '';
+    this.talleres = [];
+    this.cargandoTalleres = false;
     this.formulario = this.formularioVacio();
 
     this.cargarVehiculos();
     this.cargarUsuarios();
+
+    if (this.comunas.length === 0) {
+      this.cargarComunas();
+    }
 
     if (this.modoEdicion && this.mantencionId !== null) {
       this.cargarMantencion(this.mantencionId);
@@ -158,11 +188,79 @@ export class CrearMantencionPage {
     this.cdr.markForCheck();
   }
 
+  async cargarComunas(): Promise<void> {
+    this.cargandoComunas = true;
+    this.cdr.markForCheck();
+
+    try {
+      const respuesta = await fetch(
+        'https://juanbrujo.github.io/chile-regiones-comunas/data/original-simple.json'
+      );
+
+      if (!respuesta.ok) {
+        throw new Error('No se pudo obtener el listado de comunas.');
+      }
+
+      const datos: DatosChile = await respuesta.json();
+
+      this.comunas = datos.regiones
+        .flatMap(region => region.comunas)
+        .sort((a, b) => a.localeCompare(b, 'es'));
+    } catch (error) {
+      console.error('Error al cargar comunas:', error);
+      await this.mostrarAlerta(
+        'Error',
+        'No se pudieron cargar las comunas de Chile.'
+      );
+    } finally {
+      this.cargandoComunas = false;
+      this.cdr.markForCheck();
+    }
+  }
+
+  onComunaChange(mantenerTaller = false): void {
+    if (!mantenerTaller) {
+      this.formulario.taller = '';
+    }
+
+    this.formulario.comuna = this.comunaSeleccionada;
+    this.talleres = [];
+
+    if (!this.comunaSeleccionada) {
+      this.cdr.markForCheck();
+      return;
+    }
+
+    this.cargandoTalleres = true;
+    this.cdr.markForCheck();
+
+    this.talleresService.buscarPorComuna(this.comunaSeleccionada).subscribe({
+      next: (respuesta) => {
+        this.talleres = respuesta?.talleres ?? [];
+        this.cargandoTalleres = false;
+        this.cdr.markForCheck();
+      },
+      error: (err) => {
+        console.error('Error al buscar talleres:', err);
+        this.cargandoTalleres = false;
+        this.cdr.markForCheck();
+
+        this.mostrarAlerta(
+          'Error',
+          err?.error?.mensaje ||
+            'No se pudieron cargar los talleres de la comuna seleccionada.'
+        );
+      }
+    });
+  }
+
   private cargarMantencion(id: number): void {
     this.mantencionesService.obtener(id).subscribe({
-      next: (m) => {
+      next: (m: any) => {
         this.formulario = {
           vehiculo: m.vehiculo,
+          comuna: m.comuna ?? '',
+          taller: m.taller ?? '',
           usuario_responsable: m.usuario_responsable,
           tipo_mantencion: m.tipo_mantencion,
           fecha_programada: m.fecha_programada,
@@ -172,6 +270,11 @@ export class CrearMantencionPage {
           observaciones: m.observaciones ?? '',
           costo_total: Number(m.costo_total) || 0
         };
+
+        if (this.formulario.comuna) {
+          this.comunaSeleccionada = this.formulario.comuna;
+          this.onComunaChange(true);
+        }
 
         this.cdr.markForCheck();
       },
@@ -241,6 +344,7 @@ export class CrearMantencionPage {
 
     if (
       !this.formulario.vehiculo ||
+      !this.formulario.taller ||
       !this.formulario.usuario_responsable ||
       !this.formulario.fecha_programada ||
       !Number.isFinite(km) ||
@@ -250,7 +354,7 @@ export class CrearMantencionPage {
     ) {
       await this.mostrarAlerta(
         'Datos incompletos',
-        'Completa el vehículo, responsable, fecha programada y valores numéricos válidos.'
+        'Completa el vehículo, taller, responsable, fecha programada y valores numéricos válidos.'
       );
       return;
     }
@@ -259,6 +363,8 @@ export class CrearMantencionPage {
 
     const datos = {
       vehiculo: Number(this.formulario.vehiculo),
+      comuna: this.comunaSeleccionada,
+      taller: this.formulario.taller,
       usuario_responsable: Number(
         this.formulario.usuario_responsable
       ),
@@ -280,6 +386,8 @@ export class CrearMantencionPage {
     peticion.subscribe({
       next: async () => {
         this.guardando = false;
+        this.comunaSeleccionada = '';
+        this.talleres = [];
         this.formulario = this.formularioVacio();
         this.cdr.markForCheck();
 

@@ -152,6 +152,8 @@ class Mantencion(models.Model):
         on_delete=models.CASCADE,
         related_name='mantenciones_asignadas'
     )
+    comuna = models.CharField(max_length=100, blank=True, null=True)
+    taller = models.CharField(max_length=150, blank=True, null=True)
     tipo_mantencion = models.CharField(
         max_length=20,
         choices=TIPO_MANTENCION_CHOICES,

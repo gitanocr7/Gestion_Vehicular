@@ -1,4 +1,3 @@
-
 <app-site-nav></app-site-nav>
 
 <div class="page-title-bar">
@@ -11,7 +10,7 @@
     <div class="info-banner">
       <ion-icon name="information-circle-outline" class="info-banner-icon"></ion-icon>
       <p class="page-subtitle">
-        Encuentra talleres mecánicos disponibles según la comuna seleccionada.
+        Encuentra talleres mecánicos disponibles según la comuna seleccionada y revisa los vehículos asignados a taller.
       </p>
     </div>
 
@@ -32,10 +31,10 @@
       </ion-select>
     </div>
 
-    <!-- Buscador de talleres -->
-    <div class="search-container" *ngIf="talleres.length > 0">
+    <!-- Buscador -->
+    <div class="search-container" *ngIf="talleres.length > 0 || mantencionesConTaller.length > 0">
       <ion-searchbar
-        placeholder="Buscar por nombre, dirección o teléfono..."
+        placeholder="Buscar por patente, modelo, taller o teléfono..."
         [value]="terminoBusqueda"
         (ionInput)="onBuscar($event)"
         debounce="300"
@@ -43,7 +42,7 @@
       </ion-searchbar>
     </div>
 
-    <!-- Cargando -->
+    <!-- Cargando talleres -->
     <div class="state-container" *ngIf="cargando">
       <ion-spinner name="crescent" color="danger"></ion-spinner>
       <p>Buscando talleres en {{ comunaSeleccionada }}...</p>
@@ -66,39 +65,7 @@
       </ion-button>
     </div>
 
-    <!-- Sin resultados -->
-    <div
-      class="state-container"
-      *ngIf="!cargando && !errorMessage && comunaSeleccionada && talleres.length === 0">
-
-      <div class="state-icon-wrapper medium">
-        <ion-icon name="construct-outline"></ion-icon>
-      </div>
-
-      <p class="state-message">
-        No se encontraron talleres para esta comuna.
-      </p>
-    </div>
-
-    <!-- Búsqueda sin coincidencias -->
-    <div
-      class="state-container"
-      *ngIf="!cargando && !errorMessage && talleres.length > 0 && talleresFiltrados.length === 0">
-
-      <div class="state-icon-wrapper medium">
-        <ion-icon name="search-outline"></ion-icon>
-      </div>
-
-      <p class="state-message">
-        No se encontraron talleres con ese criterio de búsqueda.
-      </p>
-
-      <ion-button fill="clear" color="danger" (click)="limpiarFiltro()">
-        Limpiar búsqueda
-      </ion-button>
-    </div>
-
-    <!-- Resultados -->
+    <!-- Resultados de talleres por comuna -->
     <div
       class="talleres-grid"
       *ngIf="!cargando && !errorMessage && talleresFiltrados.length > 0">
@@ -147,6 +114,328 @@
           <ion-icon name="arrow-forward-outline"></ion-icon>
         </a>
 
+      </div>
+    </div>
+
+    <!-- Vehículos registrados en taller -->
+    <div class="page-title-bar" style="margin-top: 24px;">
+      <h2><i class="fa-solid fa-car"></i> Vehículos en Taller</h2>
+    </div>
+
+    <div class="state-container" *ngIf="cargandoVehiculosTaller">
+      <ion-spinner name="crescent" color="primary"></ion-spinner>
+      <p>Cargando vehículos en taller...</p>
+    </div>
+
+    <div class="vehiculos-grid" *ngIf="!cargandoVehiculosTaller && vehiculosTallerFiltrados.length > 0">
+      <div class="vehiculo-card" *ngFor="let m of vehiculosTallerFiltrados">
+        <div class="vehiculo-card-header">
+          <div>
+            <h3 class="patente">{{ m.vehiculo_patente || ('Vehículo ' + m.vehiculo) }}</h3>
+            <p class="modelo-anio">{{ m.vehiculo_marca || '' }} {{ m.vehiculo_modelo || '' }}</p>
+          </div>
+          <ion-badge [color]="colorEstado(m.estado)">
+            {{ m.estado || 'Sin estado' }}
+          </ion-badge>
+        </div>
+
+        <div class="vehiculo-card-body-wrap">
+          <div class="vehiculo-card-body">
+            <div class="info-fila">
+              <div class="info-icon-box"><ion-icon name="car-sport-outline"></ion-icon></div>
+              <span>
+                <strong>Estado del vehículo:</strong>
+                <span class="estado-vehiculo-pill">{{ m.vehiculo_estado || 'Mantención' }}</span>
+              </span>
+            </div>
+
+            <div class="info-fila">
+              <div class="info-icon-box"><ion-icon name="build-outline"></ion-icon></div>
+              <span><strong>Tipo:</strong> {{ m.tipo_mantencion || 'No especificado' }}</span>
+            </div>
+
+            <div class="info-fila" *ngIf="m.comuna">
+              <div class="info-icon-box"><ion-icon name="location-outline"></ion-icon></div>
+              <span><strong>Comuna:</strong> {{ m.comuna }}</span>
+            </div>
+
+            <div class="info-fila" *ngIf="m.taller">
+              <div class="info-icon-box"><ion-icon name="construct-outline"></ion-icon></div>
+              <span><strong>Taller:</strong> {{ m.taller }}</span>
+            </div>
+
+            <div class="info-fila" *ngIf="m.fecha_programada">
+              <div class="info-icon-box"><ion-icon name="calendar-outline"></ion-icon></div>
+              <span><strong>Fecha programada:</strong> {{ m.fecha_programada | date:'dd/MM/yyyy' }}</span>
+            </div>
+
+            <div class="info-fila" *ngIf="m.km_actual !== undefined && m.km_actual !== null">
+              <div class="info-icon-box"><ion-icon name="speedometer-outline"></ion-icon></div>
+              <span><strong>Kilometraje:</strong> {{ m.km_actual | number }} km</span>
+            </div>
+
+            <div class="info-fila">
+              <div class="info-icon-box"><ion-icon name="cash-outline"></ion-icon></div>
+              <span>
+                <strong>Costo total:</strong>
+                {{ (m.valor_total ?? m.costo_total) | currency:'CLP':'symbol-narrow':'1.0-0' }}
+              </span>
+            </div>
+          </div>
+
+          <img
+            *ngIf="m.vehiculo_foto || m.foto"
+            [src]="m.vehiculo_foto || m.foto"
+            alt="Foto vehículo"
+            class="vehiculo-foto-thumb" />
+        </div>
+
+        <div class="vehiculo-card-actions" *ngIf="esMecanico">
+          <ion-button
+            size="small"
+            fill="outline"
+            color="primary"
+            (click)="abrirFormularioDetalles(m)">
+            <ion-icon name="add-circle-outline" slot="start"></ion-icon>
+            Agregar detalles
+          </ion-button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Cuadro de formulario separado (visible solo para el rol Mecánico al pulsar "Agregar detalles") -->
+    <div
+      class="detalle-modal-backdrop"
+      *ngIf="esMecanico && mostrarFormularioDetalles && itemSeleccionadoDetalle">
+      <div class="detalle-modal-card">
+        <div class="detalle-modal-header">
+          <div>
+            <span class="detalle-modal-tag">Registro técnico de mecánico</span>
+            <h3>
+              {{ itemSeleccionadoDetalle.vehiculo_patente || ('Vehículo ' + itemSeleccionadoDetalle.vehiculo) }}
+            </h3>
+            <p *ngIf="itemSeleccionadoDetalle.taller">
+              {{ itemSeleccionadoDetalle.taller }}
+              <span *ngIf="itemSeleccionadoDetalle.comuna">· {{ itemSeleccionadoDetalle.comuna }}</span>
+            </p>
+          </div>
+          <button
+            type="button"
+            class="detalle-close-btn"
+            (click)="cerrarFormularioDetalles()"
+            aria-label="Cerrar">
+            <ion-icon name="close-outline"></ion-icon>
+          </button>
+        </div>
+
+        <div class="detalle-modal-body">
+          <!-- Materiales -->
+          <section class="detalle-seccion">
+            <div class="detalle-seccion-titulo">
+              <ion-icon name="construct-outline"></ion-icon>
+              <h4>Materiales</h4>
+            </div>
+
+            <div class="detalle-grid-2">
+              <ion-item lines="none" class="detalle-field">
+                <ion-input
+                  label="Material"
+                  label-placement="stacked"
+                  [(ngModel)]="materialNombre"
+                  placeholder="Ej. Pastillas de freno">
+                </ion-input>
+              </ion-item>
+
+              <ion-item lines="none" class="detalle-field">
+                <ion-input
+                  label="Cantidad"
+                  label-placement="stacked"
+                  type="number"
+                  min="1"
+                  [(ngModel)]="materialCantidad">
+                </ion-input>
+              </ion-item>
+
+              <ion-item lines="none" class="detalle-field">
+                <ion-input
+                  label="Unidad"
+                  label-placement="stacked"
+                  [(ngModel)]="materialUnidad">
+                </ion-input>
+              </ion-item>
+
+              <ion-item lines="none" class="detalle-field">
+                <ion-input
+                  label="Costo unitario (CLP)"
+                  label-placement="stacked"
+                  type="number"
+                  min="0"
+                  [(ngModel)]="materialCostoUnitario">
+                </ion-input>
+              </ion-item>
+            </div>
+
+            <ion-button
+              size="small"
+              fill="outline"
+              color="primary"
+              class="detalle-add-btn"
+              (click)="agregarMaterial()">
+              <ion-icon name="add-outline" slot="start"></ion-icon>
+              Agregar material
+            </ion-button>
+
+            <ul class="detalle-lista" *ngIf="materialesAgregados.length > 0">
+              <li *ngFor="let mat of materialesAgregados; let i = index">
+                <span>
+                  <strong>{{ mat.nombre }}</strong> · {{ mat.cantidad }} {{ mat.unidad }}
+                  <em *ngIf="mat.costo_unitario">(${{ mat.costo_unitario | number }})</em>
+                </span>
+                <ion-button fill="clear" size="small" color="danger" (click)="quitarMaterial(i)">
+                  Quitar
+                </ion-button>
+              </li>
+            </ul>
+          </section>
+
+          <!-- Insumos -->
+          <section class="detalle-seccion">
+            <div class="detalle-seccion-titulo">
+              <ion-icon name="water-outline"></ion-icon>
+              <h4>Insumos</h4>
+            </div>
+
+            <div class="detalle-grid-2">
+              <ion-item lines="none" class="detalle-field">
+                <ion-input
+                  label="Insumo"
+                  label-placement="stacked"
+                  [(ngModel)]="insumoNombre"
+                  placeholder="Ej. Aceite 15W-40">
+                </ion-input>
+              </ion-item>
+
+              <ion-item lines="none" class="detalle-field">
+                <ion-input
+                  label="Cantidad"
+                  label-placement="stacked"
+                  type="number"
+                  min="1"
+                  [(ngModel)]="insumoCantidad">
+                </ion-input>
+              </ion-item>
+
+              <ion-item lines="none" class="detalle-field">
+                <ion-input
+                  label="Unidad"
+                  label-placement="stacked"
+                  [(ngModel)]="insumoUnidad">
+                </ion-input>
+              </ion-item>
+
+              <ion-item lines="none" class="detalle-field">
+                <ion-input
+                  label="Costo unitario (CLP)"
+                  label-placement="stacked"
+                  type="number"
+                  min="0"
+                  [(ngModel)]="insumoCostoUnitario">
+                </ion-input>
+              </ion-item>
+            </div>
+
+            <ion-button
+              size="small"
+              fill="outline"
+              color="primary"
+              class="detalle-add-btn"
+              (click)="agregarInsumo()">
+              <ion-icon name="add-outline" slot="start"></ion-icon>
+              Agregar insumo
+            </ion-button>
+
+            <ul class="detalle-lista" *ngIf="insumosAgregados.length > 0">
+              <li *ngFor="let ins of insumosAgregados; let i = index">
+                <span>
+                  <strong>{{ ins.nombre }}</strong> · {{ ins.cantidad }} {{ ins.unidad }}
+                  <em *ngIf="ins.costo_unitario">(${{ ins.costo_unitario | number }})</em>
+                </span>
+                <ion-button fill="clear" size="small" color="danger" (click)="quitarInsumo(i)">
+                  Quitar
+                </ion-button>
+              </li>
+            </ul>
+          </section>
+
+          <!-- Mano de obra y valor total -->
+          <section class="detalle-seccion">
+            <div class="detalle-seccion-titulo">
+              <ion-icon name="time-outline"></ion-icon>
+              <h4>Mano de obra y valor total</h4>
+            </div>
+
+            <div class="detalle-grid-3">
+              <ion-item lines="none" class="detalle-field">
+                <ion-input
+                  label="Horas trabajadas"
+                  label-placement="stacked"
+                  type="number"
+                  min="0"
+                  step="0.5"
+                  [(ngModel)]="horasTrabajadas">
+                </ion-input>
+              </ion-item>
+
+              <ion-item lines="none" class="detalle-field">
+                <ion-input
+                  label="Valor mano de obra (CLP)"
+                  label-placement="stacked"
+                  type="number"
+                  min="0"
+                  [(ngModel)]="valorManoObra"
+                  (ionInput)="recalcularValorTotal()">
+                </ion-input>
+              </ion-item>
+
+              <ion-item lines="none" class="detalle-field detalle-field-destacado">
+                <ion-input
+                  label="Valor total (CLP)"
+                  label-placement="stacked"
+                  type="number"
+                  min="0"
+                  [(ngModel)]="valorTotal"
+                  (ionInput)="onValorTotalManual($event.detail.value)">
+                </ion-input>
+              </ion-item>
+            </div>
+
+            <div class="detalle-total-meta" *ngIf="valorTotalEditadoManual">
+              <span>Monto ajustado manualmente</span>
+              <ion-button
+                fill="clear"
+                size="small"
+                color="medium"
+                (click)="recalcularValorTotal(true)">
+                Recalcular automáticamente
+              </ion-button>
+            </div>
+          </section>
+
+          <p class="detalle-mensaje-ok" *ngIf="mensajeGuardado">
+            <ion-icon name="checkmark-circle-outline"></ion-icon>
+            {{ mensajeGuardado }}
+          </p>
+        </div>
+
+        <div class="detalle-modal-footer">
+          <ion-button fill="outline" color="medium" (click)="cerrarFormularioDetalles()">
+            Cerrar
+          </ion-button>
+          <ion-button color="primary" (click)="guardarDetalle()">
+            <ion-icon name="save-outline" slot="start"></ion-icon>
+            Guardar detalle
+          </ion-button>
+        </div>
       </div>
     </div>
 

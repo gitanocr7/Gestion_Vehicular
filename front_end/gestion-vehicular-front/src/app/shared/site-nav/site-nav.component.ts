@@ -28,6 +28,24 @@ export class SiteNavComponent implements OnInit {
     private cdr: ChangeDetectorRef
   ) {}
 
+  get esMecanico(): boolean {
+    if (!this.authService.isLoggedIn()) {
+      return false;
+    }
+
+    const rol = (this.authService.getRole() || '')
+      .trim()
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '');
+
+    return rol === 'mecanico';
+  }
+
+  get puedeVerTalleres(): boolean {
+    return true;
+  }
+
   ngOnInit() {
     this.authService.isLoggedIn$.subscribe(status => {
       this.isLogged = status;
