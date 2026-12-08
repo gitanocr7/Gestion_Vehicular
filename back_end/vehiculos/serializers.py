@@ -167,7 +167,7 @@ class MantencionSerializer(serializers.ModelSerializer):
         if not obj.vehiculo:
             return None
 
-        imagen = getattr(obj.vehiculo, 'imagen', None)
+        imagen = getattr(obj.vehiculo, 'imagen', None) or getattr(obj.vehiculo, 'foto', None)
         if not imagen:
             return None
 

@@ -146,16 +146,6 @@ class VehiculoViewSet(viewsets.ModelViewSet):
 
         return queryset
 
-    @transaction.atomic
-    def perform_create(self, serializer):
-        vehiculo = serializer.save()
-        actualizar_estado_vehiculo(vehiculo.id)
-
-    @transaction.atomic
-    def perform_update(self, serializer):
-        vehiculo = serializer.save()
-        actualizar_estado_vehiculo(vehiculo.id)
-
 
 class ProveedorViewSet(viewsets.ModelViewSet):
     queryset = Proveedor.objects.all()
