@@ -1,0 +1,293 @@
+<app-site-nav></app-site-nav>
+
+<div class="page-title-bar">
+  <h1>
+    <i class="fa-solid fa-boxes-stacked"></i>
+    Gestión de Stock de Materiales
+  </h1>
+</div>
+
+<ion-content [fullscreen]="true" class="ion-padding custom-content">
+  <div class="main-container">
+
+    <div class="admin-actions">
+      <button class="btn-register">
+        <ion-icon name="add-circle-outline"></ion-icon>
+        Registrar material
+      </button>
+    </div>
+
+    <div class="info-banner">
+      <ion-icon name="information-circle-outline" class="info-banner-icon"></ion-icon>
+      <p class="page-subtitle">
+        Consulta y administra los materiales disponibles, sus proveedores,
+        existencias y costos unitarios.
+      </p>
+    </div>
+
+    <div class="material-form-card">
+
+      <div class="form-header">
+        <div class="form-header-icon">
+          <ion-icon name="cube-outline"></ion-icon>
+        </div>
+
+        <div>
+          <h2>Registrar nuevo material</h2>
+          <p>Completa la información para ingresar un material al inventario.</p>
+        </div>
+      </div>
+
+      <div class="form-divider"></div>
+
+      <div class="form-section">
+        <h3>
+          <ion-icon name="document-text-outline"></ion-icon>
+          Información general
+        </h3>
+
+        <div class="form-grid">
+
+          <div class="form-group">
+            <label>ID del material</label>
+            <input type="text" placeholder="Ej. MAT-004" disabled>
+            <small>Identificador del material</small>
+          </div>
+
+          <div class="form-group">
+            <label>Proveedor <span>*</span></label>
+            <select disabled>
+              <option selected>Seleccionar proveedor</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>Nombre del material <span>*</span></label>
+            <input type="text" placeholder="Ej. Aceite de motor" disabled>
+          </div>
+
+          <div class="form-group">
+            <label>Unidad de medida <span>*</span></label>
+            <select disabled>
+              <option selected>Seleccionar unidad</option>
+              <option>Unidad</option>
+              <option>Litros</option>
+              <option>Kilogramos</option>
+              <option>Metros</option>
+              <option>Juego</option>
+              <option>Caja</option>
+            </select>
+          </div>
+
+          <div class="form-group full-width">
+            <label>Descripción</label>
+            <textarea rows="3" placeholder="Describe las características del material..." disabled></textarea>
+          </div>
+
+        </div>
+      </div>
+
+      <div class="form-divider"></div>
+
+      <div class="form-section">
+        <h3>
+          <ion-icon name="calculator-outline"></ion-icon>
+          Información de inventario
+        </h3>
+
+        <div class="form-grid">
+
+          <div class="form-group">
+            <label>Stock actual <span>*</span></label>
+            <input type="number" placeholder="Ej. 45" disabled>
+          </div>
+
+          <div class="form-group">
+            <label>Costo unitario <span>*</span></label>
+            <div class="input-with-prefix">
+              <span>$</span>
+              <input type="number" placeholder="Ej. 8500" disabled>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <div class="form-footer">
+        <p><span>*</span> Campos obligatorios</p>
+
+        <div class="form-buttons">
+          <button class="btn-cancel" disabled>
+            <ion-icon name="close-outline"></ion-icon>
+            Cancelar
+          </button>
+
+          <button class="btn-save" disabled>
+            <ion-icon name="save-outline"></ion-icon>
+            Guardar material
+          </button>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="filters-container">
+
+      <div class="search-wrapper">
+        <ion-icon name="search-outline"></ion-icon>
+
+        <input
+          type="text"
+          class="custom-searchbar"
+          placeholder="Buscar por nombre, ID o proveedor..."
+          [(ngModel)]="terminoBusqueda"
+        >
+
+        <button
+          class="clear-search"
+          *ngIf="terminoBusqueda"
+          type="button"
+          (click)="terminoBusqueda = ''"
+        >
+          <ion-icon name="close-circle"></ion-icon>
+        </button>
+      </div>
+
+      <div class="custom-segment">
+
+        <button
+          type="button"
+          class="filter-option"
+          [class.active]="filtroActivo === 'Todos'"
+          (click)="cambiarFiltro('Todos')"
+        >
+          Todos
+          <span>{{ materiales.length }}</span>
+        </button>
+
+        <button
+          type="button"
+          class="filter-option"
+          [class.active]="filtroActivo === 'Disponible'"
+          (click)="cambiarFiltro('Disponible')"
+        >
+          Disponible
+        </button>
+
+        <button
+          type="button"
+          class="filter-option"
+          [class.active]="filtroActivo === 'Stock bajo'"
+          (click)="cambiarFiltro('Stock bajo')"
+        >
+          Stock bajo
+        </button>
+
+        <button
+          type="button"
+          class="filter-option"
+          [class.active]="filtroActivo === 'Sin stock'"
+          (click)="cambiarFiltro('Sin stock')"
+        >
+          Sin stock
+        </button>
+
+      </div>
+    </div>
+
+    <div class="materiales-grid">
+
+      <div
+        class="material-card"
+        *ngFor="let material of materialesFiltrados"
+      >
+
+        <div class="material-image">
+          <img
+            [src]="material.imagen"
+            [alt]="material.nombre"
+          >
+        </div>
+
+        <div class="material-content">
+
+          <div class="material-card-header">
+            <h3>{{ material.nombre }}</h3>
+
+            <span
+              class="status-badge"
+              [ngClass]="{
+                'disponible': material.estado === 'Disponible',
+                'stock-bajo': material.estado === 'Stock bajo',
+                'sin-stock': material.estado === 'Sin stock'
+              }"
+            >
+              {{ material.estado }}
+            </span>
+          </div>
+
+          <span class="material-id">{{ material.id }}</span>
+
+          <p class="material-descripcion">
+            {{ material.descripcion }}
+          </p>
+
+          <div class="material-details">
+
+            <div>
+              <ion-icon name="business-outline"></ion-icon>
+              <span>
+                <strong>Proveedor:</strong> {{ material.proveedor }}
+              </span>
+            </div>
+
+            <div>
+              <ion-icon name="scale-outline"></ion-icon>
+              <span>
+                <strong>Unidad:</strong> {{ material.unidad }}
+              </span>
+            </div>
+
+            <div>
+              <ion-icon name="cube-outline"></ion-icon>
+              <span>
+                <strong>Stock:</strong> {{ material.stock }} {{ material.unidad }}
+              </span>
+            </div>
+
+          </div>
+
+          <div class="material-footer">
+
+            <div>
+              <small>Costo unitario</small>
+              <span class="material-price">{{ material.costo }}</span>
+            </div>
+
+            <div class="material-actions">
+              <button class="btn-card-edit" disabled>
+                <ion-icon name="create-outline"></ion-icon>
+              </button>
+
+              <button class="btn-card-delete" disabled>
+                <ion-icon name="trash-outline"></ion-icon>
+              </button>
+            </div>
+
+          </div>
+        </div>
+      </div>
+
+      <div class="empty-results" *ngIf="materialesFiltrados.length === 0">
+        <ion-icon name="search-outline"></ion-icon>
+        <h3>No se encontraron materiales</h3>
+        <p>Intenta buscar con otro nombre, ID o proveedor.</p>
+
+        <button type="button" (click)="limpiarFiltros()">
+          Limpiar búsqueda
+        </button>
+      </div>
+
+    </div>
+  </div>
+</ion-content>

@@ -75,7 +75,12 @@ export const routes: Routes = [
       import('./pages/talleres/talleres.page').then(m => m.TalleresPage)
   },
   {
+    path: 'materiales',
+    loadComponent: () => import('./pages/materiales/materiales.page').then( m => m.MaterialesPage)
+  },
+  {
     path: '**',
     redirectTo: 'index'
   }
+
 ];
